@@ -4,7 +4,7 @@
 **Section:** 07 · **Lab Group:** 02
 
 ## Overview
-A group project performing multi-class classification to predict the quality level of a software code module (`Quality_Label`: Low / Medium / High) from eight source-code metrics, alongside an unsupervised K-Means clustering analysis.
+A group submission evaluating multi-class classification to predict software code-module quality (`Quality_Label`: Low / Medium / High) from eight source-code metrics, alongside an unsupervised K-Means clustering analysis.
 
 - **Dataset:** `cse422_sec07_labGroup_02.csv` (1,600 modules, 8 features + 1 target)
   - Target distribution: Low = 533 (33.3%), Medium = 501 (31.3%), High = 566 (35.4%)
@@ -24,7 +24,7 @@ A group project performing multi-class classification to predict the quality lev
 | Dummy (majority) | 0.354 | 0.118 | 0.333 | 0.174 | 0.500 | 0.354 |
 
 - **K-Means (`k = 3`, unsupervised):** Silhouette = 0.109, ARI = −0.0005, NMI = 0.0006, matched accuracy = 0.349.
-- **Conclusion:** By macro F1, KNN ranks highest among the five trained models, but its lead is within sampling noise. None of the models outperform the majority-class baseline (0.354; exact binomial test *p* > 0.931 for all models), and both EDA and clustering show near-zero relationship between the input features and `Quality_Label`. The honest finding is that these features do not carry usable signal for predicting `Quality_Label`.
+- **Conclusion:** By macro F1, KNN ranks highest among the five trained models, but its lead is within sampling noise. None of the models outperform the majority-class baseline (0.354; exact binomial test *p* > 0.931 for all models), and both EDA and clustering show near-zero relationship between the input features and `Quality_Label`. The empirical evidence indicates that these features do not carry usable predictive signal for `Quality_Label`.
 
 ## Repository Structure
 | Path | Description |
