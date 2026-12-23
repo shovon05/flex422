@@ -18,7 +18,7 @@ CSE422: Artificial Intelligence, Department of Computer Science and Engineering,
 \maketitle
 
 \begin{abstract}
-\textit{Software teams need to decide which code modules deserve the most careful review. This project asks whether the discrete quality level (Low, Medium or High) of a code module can be predicted from eight measured properties: lines of code, cyclomatic complexity, number of functions, code churn, comment density, number of bugs, presence of unit tests and owner experience. The dataset has 1,600 modules and nine columns. After exploratory analysis, we corrected impossible negative churn values, imputed missing values with the median, encoded categorical variables, and standardized the features using statistics from the training set only. A neural network, logistic regression, k-nearest neighbors, a decision tree and Gaussian naive Bayes were trained on 70\,\% of the data and evaluated on the remaining 30\,\% using confusion matrices, accuracy, precision, recall, F1 score, ROC curves and AUC, with five-fold cross-validation as a check. K-means clustering was also applied without labels. Test accuracy ranged from 0.260 to 0.323, below the majority-class rate of 0.354, and AUC values were about 0.5. K-means clusters had an adjusted Rand index of $-0.0005$ against the true labels. The best model by macro F1 was KNN, but its advantage is within sampling noise. We conclude that these features carry essentially no information about the quality label, so no model is useful.}
+\textit{Software teams need to decide which code modules deserve the most careful review. This project asks whether the discrete quality level (Low, Medium or High) of a code module can be predicted from eight measured properties: lines of code, cyclomatic complexity, number of functions, code churn, comment density, number of bugs, presence of unit tests and owner experience. The dataset has 1,600 modules and nine columns. After exploratory analysis, we corrected impossible negative churn values, imputed missing values with the median, encoded categorical variables, and standardized the features using statistics from the training set only. A neural network, logistic regression, k-nearest neighbors, a decision tree and Gaussian naive Bayes were trained on 70\,\% of the data and evaluated on the remaining 30\,\% using confusion matrices, accuracy, precision, recall, F1 score, ROC curves and AUC, with five-fold cross-validation as a check. K-means clustering was also applied without labels. Test accuracy ranged from 0.269 to 0.338, below the majority-class rate of 0.354, and AUC values were about 0.5. K-means clusters had an adjusted Rand index of $-0.0005$ against the true labels. The best model by macro F1 was Neural Network, but its advantage is within sampling noise. We conclude that these features carry essentially no information about the quality label, so no model is useful.}
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -110,7 +110,7 @@ Feature engineering & 3 ratio features tested, not used\\
 
 \section{Model Training}
 \subsection{Supervised models}
-We trained a \textbf{neural network} (multilayer perceptron) and four other models: \textbf{logistic regression}, \textbf{k-nearest neighbors (KNN)}, a \textbf{decision tree} and \textbf{Gaussian naive Bayes}. A baseline that always predicts the majority class was added as a chance-level reference. Hyperparameters were chosen by five-fold cross-validated grid search on the training set only (Table~\ref{tab:tune}); the test set was never used for tuning.
+We trained a \textbf{neural network} and four other models: \textbf{logistic regression}, \textbf{k-nearest neighbors (KNN)}, a \textbf{decision tree} and \textbf{Gaussian naive Bayes}. The neural network was built with TensorFlow/Keras \cite{tensorflow} as in the course neural-network lab: a \texttt{Sequential} model of \texttt{Dense} layers with ReLU activation, a three-neuron softmax output layer, the Adam optimizer (learning rate 0.001) and sparse categorical cross-entropy loss (Fig.~\ref{fig:loss}). A baseline that always predicts the majority class was added as a chance-level reference. Hyperparameters were chosen by five-fold cross-validated grid search on the training set only (Table~\ref{tab:tune}); the test set was never used for tuning.
 
 \begin{table}[!t]
 \caption{Selected hyperparameters and cross-validated accuracy}
@@ -125,10 +125,17 @@ Logistic Regression & $C=1$ & 0.348 \\
 KNN & $k=3$ & 0.339 \\
 Decision Tree & depth $=5$, min leaf $=1$ & 0.340 \\
 Naive Bayes & var. smoothing $=10^{-9}$ & 0.366 \\
-Neural Network & hidden $=(8)$, $\alpha=0.01$ & 0.370 \\
+Neural Network & hidden $=(8)$, epochs $=50$ & 0.363 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.85\columnwidth]{neural_network_loss_curve.png}
+\caption{Training loss of the tuned neural network per epoch.}
+\label{fig:loss}
+\end{figure}
 
 \subsection{Unsupervised problem: K-means}
 To convert the problem into an unsupervised one, the label was removed and K-means \cite{lloyd} was applied to the eight standardized features of all 1,600 modules. The number of clusters was examined with the elbow method and the silhouette score \cite{silhouette} for $k=2,\dots,10$ (Fig.~\ref{fig:kelbow}). Inertia falls smoothly from 11,195 at $k=2$ to 7,836 at $k=10$ with no sharp bend. The silhouette score is highest at $k=2$ (0.131) and stays between 0.103 and 0.109 for larger $k$, which means the clusters overlap heavily. We used $k=3$, one cluster per quality level, and afterwards compared the clusters with the hidden labels.
@@ -163,17 +170,17 @@ Fig.~\ref{fig:cm} shows the confusion matrices. A skilled model would show a dom
 Model & Acc. & Prec. & Rec. & F1 & AUC & CV acc.\\
 \midrule
 Logistic Regression & 0.269 & 0.250 & 0.263 & 0.250 & 0.467 & 0.338 \\
-\textbf{KNN} & \textbf{0.323} & \textbf{0.323} & \textbf{0.323} & \textbf{0.317} & \textbf{0.491} & \textbf{0.336} \\
+KNN & 0.323 & 0.323 & 0.323 & 0.317 & 0.491 & 0.336 \\
 Decision Tree & 0.317 & 0.299 & 0.310 & 0.296 & 0.471 & 0.339 \\
 Naive Bayes & 0.296 & 0.291 & 0.291 & 0.286 & 0.463 & 0.339 \\
-Neural Network & 0.260 & 0.260 & 0.259 & 0.259 & 0.453 & 0.338 \\
+\textbf{Neural Network} & \textbf{0.338} & \textbf{0.330} & \textbf{0.332} & \textbf{0.325} & \textbf{0.489} & \textbf{0.349} \\
 Majority baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 & 0.354 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[!t]
-\caption{One-vs-rest results of KNN (best model by macro F1)}
+\caption{One-vs-rest results of Neural Network (best model by macro F1)}
 \label{tab:ovr}
 \centering
 \footnotesize
@@ -182,15 +189,15 @@ Majority baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 & 0.354 \\
 \toprule
 Class & TP & FP & FN & TN & Prec. & Sens. & Spec. & F1\\
 \midrule
-Low & 71 & 150 & 89 & 170 & 0.321 & 0.444 & 0.531 & 0.373 \\
-Medium & 39 & 85 & 111 & 245 & 0.315 & 0.260 & 0.742 & 0.285 \\
-High & 45 & 90 & 125 & 220 & 0.333 & 0.265 & 0.710 & 0.295 \\
+Low & 46 & 91 & 114 & 229 & 0.336 & 0.287 & 0.716 & 0.310 \\
+Medium & 33 & 80 & 117 & 250 & 0.292 & 0.220 & 0.758 & 0.251 \\
+High & 83 & 147 & 87 & 163 & 0.361 & 0.488 & 0.526 & 0.415 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{ROC curves and AUC}
-Fig.~\ref{fig:roc} shows the macro-averaged one-vs-rest ROC curves in the convention of the course notes (specificity on the x-axis, sensitivity on the y-axis, random classifier on the diagonal from $(0,1)$ to $(1,0)$) \cite{notes,fawcett}. All curves lie on or very near the random line. The test AUC values are between 0.453 and 0.491, and the cross-validated AUC values between 0.494 and 0.512. The 95\,\% bootstrap intervals of the test AUC reach at most 0.530. AUC values at or slightly below 0.5 indicate no skill rather than systematically inverted predictions, so the ``flipping'' idea from the notes does not apply.
+Fig.~\ref{fig:roc} shows the macro-averaged one-vs-rest ROC curves in the convention of the course notes (specificity on the x-axis, sensitivity on the y-axis, random classifier on the diagonal from $(0,1)$ to $(1,0)$) \cite{notes,fawcett}. All curves lie on or very near the random line. The test AUC values are between 0.463 and 0.491, and the cross-validated AUC values between 0.494 and 0.516. The 95\,\% bootstrap intervals of the test AUC reach at most 0.531. AUC values at or slightly below 0.5 indicate no skill rather than systematically inverted predictions, so the ``flipping'' idea from the notes does not apply.
 
 \begin{figure}[!t]
 \centering
@@ -200,10 +207,10 @@ Fig.~\ref{fig:roc} shows the macro-averaged one-vs-rest ROC curves in the conven
 \end{figure}
 
 \subsection{Threshold shifting}
-Table~\ref{tab:thr} shows how sensitivity and specificity trade off for the best model when ``High'' is treated as the positive class and the decision threshold is varied, as in the course notes. At threshold 0 every module is called positive (sensitivity 1, specificity 0) and at threshold 1 none is (sensitivity 0, specificity 1). At threshold 0.5, sensitivity 0.265 and specificity 0.710 sum to 0.974, close to one, the signature of a model sitting on the random line.
+Table~\ref{tab:thr} shows how sensitivity and specificity trade off for the best model when ``High'' is treated as the positive class and the decision threshold is varied, as in the course notes. At threshold 0 every module is called positive (sensitivity 1, specificity 0) and at threshold 1 none is (sensitivity 0, specificity 1). At threshold 0.5, sensitivity 0.018 and specificity 0.971 sum to 0.989, close to one, the signature of a model sitting on the random line.
 
 \begin{table}[!t]
-\caption{Threshold vs.\ sensitivity and specificity (KNN, class High)}
+\caption{Threshold vs.\ sensitivity and specificity (Neural Network, class High)}
 \label{tab:thr}
 \centering
 \footnotesize
@@ -212,16 +219,16 @@ Table~\ref{tab:thr} shows how sensitivity and specificity trade off for the best
 Thr. & TP & FP & FN & TN & Sens. & Spec.\\
 \midrule
 0 & 170 & 310 & 0 & 0 & 1.000 & 0.000 \\
-0.25 & 117 & 230 & 53 & 80 & 0.688 & 0.258 \\
-0.5 & 45 & 90 & 125 & 220 & 0.265 & 0.710 \\
-0.75 & 4 & 14 & 166 & 296 & 0.024 & 0.955 \\
+0.25 & 153 & 283 & 17 & 27 & 0.900 & 0.087 \\
+0.5 & 3 & 9 & 167 & 301 & 0.018 & 0.971 \\
+0.75 & 0 & 0 & 170 & 310 & 0.000 & 1.000 \\
 1 & 0 & 0 & 170 & 310 & 0.000 & 1.000 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \subsection{Statistical check and K-means evaluation}
-With 480 test modules, the 95\,\% interval for an accuracy near 0.33 is about $\pm 4$ percentage points, so differences of a few points between models are not meaningful. An exact binomial test of each model's accuracy against the majority-class rate (0.354) gave $p>$ 0.931 for every model, so no model is better than always guessing High.
+With 480 test modules, the 95\,\% interval for an accuracy near 0.33 is about $\pm 4$ percentage points, so differences of a few points between models are not meaningful. An exact binomial test of each model's accuracy against the majority-class rate (0.354) gave $p>$ 0.791 for every model, so no model is better than always guessing High.
 
 K-means with $k=3$ gave clusters of sizes 349, 595 and 656, a silhouette score of 0.109, an adjusted Rand index of $-0.0005$ and a normalized mutual information of 0.0006 with respect to the true labels (Fig.~\ref{fig:pca}). After the best one-to-one matching of clusters to classes the accuracy is 0.349. Each cluster contains all three quality levels in almost the same proportions: the clusters found in the features have no relation to quality.
 
@@ -233,7 +240,7 @@ K-means with $k=3$ gave clusters of sizes 349, 595 and 656, a silhouette score o
 \end{figure*}
 
 \section{Conclusion}
-By the pre-defined rule (highest macro F1 on the test set) the best model is \textbf{KNN} (accuracy 0.323, precision 0.323, recall 0.323, F1 0.317, AUC 0.491). It is also the highest on test accuracy (0.323) and test AUC (0.491), but five-fold cross-validated accuracy (Table~\ref{tab:metrics}) is about 0.34 for all five models, and the differences between models are within sampling noise. The honest conclusion is that \emph{no model is useful}: accuracies (0.260--0.323) are below the majority baseline (0.354), AUC is about 0.5, and K-means agrees with the label no better than chance.
+By the pre-defined rule (highest macro F1 on the test set) the best model is \textbf{Neural Network} (accuracy 0.338, precision 0.330, recall 0.332, F1 0.325, AUC 0.489). It also has the highest test accuracy (0.338), while KNN has a marginally higher test AUC (0.491 versus 0.489), and five-fold cross-validated accuracy (Table~\ref{tab:metrics}) is about 0.34--0.35 for all five models, and the differences between models are within sampling noise. The honest conclusion is that \emph{no model is useful}: accuracies (0.269--0.338) are below the majority baseline (0.354), AUC is about 0.5, and K-means agrees with the label no better than chance.
 
 Probable reasons are as follows. (1)~The features carry almost no information about the label: all correlations with the target are below 0.04, the statistical tests are not significant after correction, and the inputs are nearly independent of each other. The data behave as if the label was assigned independently of the measured features; this cannot be proven from the data alone, but every analysis points the same way. (2)~Important quality drivers, such as design quality or review practice, may not be measured. (3)~The labels may be noisy or subjective. (4)~Missing and invalid values were handled by imputation; this costs some information but is far too small to explain the result, and ratio features did not help. (5)~The flexible models (decision tree, KNN with $k=3$, neural network) fit noise and do not generalize, while the simple models find nothing to fit; several tuned values lie at the edge of the search grids, another sign that there is no structure to find.
 
@@ -242,6 +249,7 @@ With the present data no model should be deployed. Future work should collect mo
 \begin{thebibliography}{9}
 \bibitem{notes} ``CSE422: Artificial Intelligence --- Class notes: Model evaluation,'' BRAC University, Dhaka, Bangladesh, 2026.
 \bibitem{mccabe} T.~J. McCabe, ``A complexity measure,'' \emph{IEEE Trans. Softw. Eng.}, vol.~SE-2, no.~4, pp. 308--320, Dec. 1976.
+\bibitem{tensorflow} M.~Abadi \emph{et al.}, ``TensorFlow: Large-scale machine learning on heterogeneous distributed systems,'' arXiv:1603.04467, 2016.
 \bibitem{pandas} W.~McKinney, ``Data structures for statistical computing in Python,'' in \emph{Proc. 9th Python in Science Conf.}, 2010, pp. 56--61.
 \bibitem{sklearn} F.~Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp. 2825--2830, 2011.
 \bibitem{lloyd} S.~P. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE Trans. Inf. Theory}, vol.~28, no.~2, pp. 129--137, Mar. 1982.
