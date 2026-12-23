@@ -11,10 +11,10 @@
 \begin{document}
 \title{Predicting Software Code Quality from Source-Code Metrics: A Comparison of Supervised Classifiers and K-Means Clustering}
 
-\author{Section:~07,~Lab~Group:~02\\
+\author{shovon05\\
 CSE422: Artificial Intelligence, Department of Computer Science and Engineering, BRAC University, Fall 2026}
 
-\markboth{CSE422 Lab Project Report, Fall 2026}{Section 07, Lab Group 02: Software Code Quality Prediction}
+\markboth{CSE422 Lab Project Report, Fall 2026}{shovon05: Software Code Quality Prediction}
 \maketitle
 
 \begin{abstract}
@@ -66,7 +66,7 @@ Before fitting any model, we checked distributions, data quality, and pairwise r
 \label{fig:balance}
 \end{figure}
 
-As Fig.~\ref{fig:balance} illustrates, the target classes are close enough in size that no resampling is needed. The real warning sign appears in the correlation heatmap (Fig.~\ref{fig:corr}): predictors show almost no linear relationship with one another (largest $|r| = 0.077$) or with the encoded target (largest correlation is $0.035$, for \texttt{Has\_Unit\_Tests}). Mean feature values barely shift across the three quality tiers. One-way ANOVA tests across numerical features turned up nothing significant (smallest $p = 0.354$). For \texttt{Has\_Unit\_Tests}, a chi-square test gave $p = 0.029$ with Cram\'er's $V = 0.066$—a negligible effect that vanishes once corrected for multiple testing. Even before training begins, the exploratory picture strongly hints that separation will be difficult.
+As Fig.~\ref{fig:balance} illustrates, the target classes are close enough in size that no resampling is needed. The real warning sign appears in the correlation heatmap (Fig.~\ref{fig:corr}): predictors show almost no linear relationship with one another (largest $|r| = 0.077$) or with the encoded target (largest correlation is $0.035$, for \texttt{Has\_Unit\_Tests}). Mean feature values barely shift across the three quality tiers. One-way ANOVA tests across numerical features turned up nothing significant (smallest $p = 0.354$). For \texttt{Has\_Unit\_Tests}, a chi-square test gave $p = 0.029$ with Cram\'er's $V = 0.066$—a negligible effect that vanishes once corrected for multiple testing. Even before training begins, the exploratory picture strongly hints that separation will be difficult. Additional exploratory figures (feature histograms, IQR boxplots, missing-value breakdowns, and multi-method target-correlation charts) are provided in the companion notebook, which contains all 13 generated plots.
 
 \begin{figure}[!t]
 \centering
@@ -100,7 +100,7 @@ Feature engineering & 3 ratio features tested, discarded\\
 \end{tabular}
 \end{table}
 
-\textbf{Missing and invalid entries.} Recoding the 31 negative churn values as missing pushed total missingness in \texttt{Code\_Churn} to 111 rows (6.9\,\%) and incomplete records to 258 (16.1\,\%). Dropping nearly a sixth of the dataset would throw away too much data, so we replaced missing values with the median, which handles outliers gracefully.
+\textbf{Missing and invalid entries.} Recoding the 31 negative churn values as missing pushed total missingness in \texttt{Code\_Churn} to 111 rows (6.9\,\%) and incomplete records to 258 (16.1\,\%). Dropping nearly a sixth of the dataset would throw away too much data, so we replaced missing values with the median, which handles outliers gracefully (training-set medians: \texttt{Lines\_\allowbreak of\_\allowbreak Code}\,=\,5{,}015.5, \texttt{Code\_\allowbreak Churn}\,=\,104.062, and \texttt{Comment\_\allowbreak Density}\,=\,0.542).
 
 \textbf{Splitting and leakage control.} We created a stratified 70/30 split (1,120 training and 480 test modules, fixed seed 42) \emph{before} any imputation, feature checks, or scaling. Every learned statistic was fitted solely on the training split and then applied to the test set, ensuring zero leakage.
 
@@ -248,6 +248,9 @@ Under our pre-specified selection rule (highest test macro F1), the \textbf{Neur
 Several factors explain this outcome. Most directly, the recorded metrics appear to carry very little information about the target: correlations stay below 0.04, no statistical test clears multiple-testing correction, features behave nearly independently of each other, and K-means yields chance-level agreement. While observational data cannot prove strict independence, every diagnostic points in the same direction. Real-world drivers of code quality—such as architectural cleanliness, review rigor, or team conventions—may simply be missing from the table, and subjective or noisy labeling would cap any learner near chance. Data defects (missing values and negative churn) affect too small a slice of rows to explain the collapse, and derived ratio features added no signal. Consequently, flexible models (decision tree, KNN with $k=3$, neural network) latch onto training noise, while simpler models find no boundary to learn; several tuned hyperparameters even hit search-grid edges, another hallmark of absent structure.
 
 Given these findings, none of the trained models should be deployed as-is. Meaningful progress would require richer, domain-relevant code metrics and a clear audit of how \texttt{Quality\_Label} is defined and collected.
+
+\section*{Code Availability}
+The executed notebook, dataset, LaTeX source, and figures are available at \texttt{https://github.com/\allowbreak shovon05/\allowbreak flex422}. An interactive one-click Google Colab link is provided in the repository \texttt{README.md}.
 
 \begin{thebibliography}{9}
 \bibitem{notes} ``CSE422: Artificial Intelligence --- Class notes: Model evaluation,'' BRAC University, Dhaka, Bangladesh, 2026.
