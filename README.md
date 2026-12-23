@@ -4,14 +4,14 @@
 **Section:** 07 · **Lab Group:** 02
 
 ## Overview
-A group submission evaluating multi-class classification to predict software code-module quality (`Quality_Label`: Low / Medium / High) from eight source-code metrics, alongside an unsupervised K-Means clustering analysis.
+This project explores whether common source-code metrics can predict a module's quality tier (`Quality_Label`: *Low*, *Medium*, or *High*). Alongside five supervised classifiers, we also drop the labels and run K-Means clustering to see whether the metrics form natural groups on their own.
 
-- **Dataset:** `cse422_sec07_labGroup_02.csv` (1,600 modules, 8 features + 1 target)
-  - Target distribution: Low = 533 (33.3%), Medium = 501 (31.3%), High = 566 (35.4%)
-  - Data quality: 80 missing values each in `Lines_of_Code`, `Code_Churn`, and `Comment_Density`; 31 invalid negative `Code_Churn` values; 0 duplicates
-- **Pre-processing:** Negative `Code_Churn` treated as missing, median imputation, binary/ordinal encoding, and `StandardScaler` (all fitted on the training set only) after a 70/30 stratified split (`random_state=42`)
-- **Models:** Neural Network (TensorFlow/Keras `Sequential`), Logistic Regression, KNN, Decision Tree, Gaussian Naive Bayes, majority-class baseline, and K-Means (`k = 2..10`, evaluated at `k = 3`)
-- **Evaluation:** Confusion matrices, macro-averaged accuracy/precision/recall/F1, ROC curves and AUC (with 95% bootstrap CIs), threshold shifting, exact binomial test against majority baseline, and 5-fold cross-validation
+- **Dataset:** `cse422_sec07_labGroup_02.csv` (1,600 code modules, 8 features + 1 target)
+  - Class split: *Low* = 533 (33.3%), *Medium* = 501 (31.3%), *High* = 566 (35.4%)
+  - Data quality: 80 missing values each in `Lines_of_Code`, `Code_Churn`, and `Comment_Density`; 31 negative `Code_Churn` entries (impossible for change volume); 0 duplicates
+- **Pre-processing:** Stratified 70/30 split (`random_state = 42`) done *before* fitting anything. Negative `Code_Churn` values are recoded as missing, imputed with the training-set median, categoricals are encoded, and features are standardized with `StandardScaler`.
+- **Models:** Neural Network (TensorFlow/Keras `Sequential`), Logistic Regression, KNN, Decision Tree, Gaussian Naive Bayes, a majority-class baseline, and unsupervised K-Means (`k = 2..10`, evaluated at `k = 3`).
+- **Evaluation:** Confusion matrices, macro-averaged accuracy, precision, recall, F1, ROC curves and AUC (with 95% bootstrap CIs), threshold sensitivity, exact binomial tests against the majority baseline, and five-fold cross-validation.
 
 ## Key Results (Held-Out Test Set, *n* = 480)
 | Model | Accuracy | Precision | Recall | Macro F1 | AUC | 5-Fold CV Accuracy |
@@ -24,16 +24,16 @@ A group submission evaluating multi-class classification to predict software cod
 | Dummy (majority) | 0.354 | 0.118 | 0.333 | 0.174 | 0.500 | 0.354 |
 
 - **K-Means (`k = 3`, unsupervised):** Silhouette = 0.109, ARI = −0.0005, NMI = 0.0006, matched accuracy = 0.349.
-- **Conclusion:** By macro F1, the Neural Network ranks highest among the five trained models, but its lead is within sampling noise (KNN has a marginally higher test AUC, 0.491 vs 0.489). None of the models outperform the majority-class baseline (0.354; exact binomial test *p* ≥ 0.791 for all models), and both EDA and clustering show near-zero relationship between the input features and `Quality_Label`. The empirical evidence indicates that these features do not carry usable predictive signal for `Quality_Label`.
+- **Takeaway:** The Neural Network ranks highest among the five trained models by macro F1 (0.325), while KNN edges it slightly on test AUC (0.491 vs. 0.489). Both gaps sit well inside sampling noise. None of the classifiers beat the 0.354 majority-class baseline (*p* ≥ 0.791 across all models), and both EDA and clustering confirm that these eight metrics carry very little usable signal for predicting `Quality_Label`.
 
-## Repository Structure
+## Repository Contents
 | Path | Description |
 |---|---|
-| `CSE422_Project_Notebook.ipynb` | Complete executed notebook with outputs and plots (EDA, pre-processing, modeling, K-Means, evaluation, conclusion) |
-| `cse422_sec07_labGroup_02.csv` | Project dataset (1,600 modules, 9 attributes) |
-| `report/CSE422_Project_Report.pdf` | Compiled IEEE-format report |
-| `report/latex/` | IEEE-format LaTeX report source (`main.tex`) and figures |
-| `requirements.txt` | Python package requirements |
+| `CSE422_Project_Notebook.ipynb` | Executed notebook with saved outputs and plots (EDA, pre-processing, modeling, K-Means, evaluation, conclusion) |
+| `cse422_sec07_labGroup_02.csv` | Project dataset (1,600 modules, 9 columns) |
+| `report/CSE422_Project_Report.pdf` | Compiled 5-page IEEE-format report |
+| `report/latex/` | LaTeX source (`main.tex`) and 300-dpi report figures |
+| `requirements.txt` | Python dependencies |
 
 ---
 
@@ -53,10 +53,10 @@ A group submission evaluating multi-class classification to predict software cod
 1. Click **Open In Colab** above.
 2. Select **Runtime → Run all**.
 
-The dataset loads automatically from this repository (no manual upload required when the repository is public; if offline or private, the notebook falls back to a Colab file-upload prompt).
+The dataset downloads automatically from this repository (with a manual file-upload fallback if the repo is private or offline).
 
 ### Run Locally
-Python 3.10–3.12 is recommended (TensorFlow is required for the neural network).
+Python 3.10–3.12 is recommended (TensorFlow is needed for the neural network).
 
 ```bash
 git clone https://github.com/shovon05/flex422.git
@@ -67,4 +67,4 @@ pip install -r requirements.txt
 jupyter notebook CSE422_Project_Notebook.ipynb
 ```
 
-All random operations use `random_state = 42` for reproducibility. Re-running the notebook regenerates `figures/` and `results.json` (both excluded via `.gitignore`).
+All random operations use `random_state = 42` for reproducibility. Re-running the notebook writes `figures/` and `results.json` at the repo root (both git-ignored).
