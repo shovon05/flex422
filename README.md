@@ -10,7 +10,7 @@ A group submission evaluating multi-class classification to predict software cod
   - Target distribution: Low = 533 (33.3%), Medium = 501 (31.3%), High = 566 (35.4%)
   - Data quality: 80 missing values each in `Lines_of_Code`, `Code_Churn`, and `Comment_Density`; 31 invalid negative `Code_Churn` values; 0 duplicates
 - **Pre-processing:** Negative `Code_Churn` treated as missing, median imputation, binary/ordinal encoding, and `StandardScaler` (all fitted on the training set only) after a 70/30 stratified split (`random_state=42`)
-- **Models:** Neural Network (TensorFlow/Keras `Sequential`, as in the course Neural Networks lab), Logistic Regression, KNN, Decision Tree, Gaussian Naive Bayes, majority-class baseline, and K-Means (`k = 2..10`, evaluated at `k = 3`)
+- **Models:** Neural Network (TensorFlow/Keras `Sequential`), Logistic Regression, KNN, Decision Tree, Gaussian Naive Bayes, majority-class baseline, and K-Means (`k = 2..10`, evaluated at `k = 3`)
 - **Evaluation:** Confusion matrices, macro-averaged accuracy/precision/recall/F1, ROC curves and AUC (with 95% bootstrap CIs), threshold shifting, exact binomial test against majority baseline, and 5-fold cross-validation
 
 ## Key Results (Held-Out Test Set, *n* = 480)
@@ -24,13 +24,13 @@ A group submission evaluating multi-class classification to predict software cod
 | Dummy (majority) | 0.354 | 0.118 | 0.333 | 0.174 | 0.500 | 0.354 |
 
 - **K-Means (`k = 3`, unsupervised):** Silhouette = 0.109, ARI = −0.0005, NMI = 0.0006, matched accuracy = 0.349.
-- **Conclusion:** By macro F1, the Neural Network ranks highest among the five trained models, but its lead is within sampling noise (KNN has a marginally higher test AUC, 0.491 vs 0.489). None of the models outperform the majority-class baseline (0.354; exact binomial test *p* > 0.791 for all models), and both EDA and clustering show near-zero relationship between the input features and `Quality_Label`. The empirical evidence indicates that these features do not carry usable predictive signal for `Quality_Label`.
+- **Conclusion:** By macro F1, the Neural Network ranks highest among the five trained models, but its lead is within sampling noise (KNN has a marginally higher test AUC, 0.491 vs 0.489). None of the models outperform the majority-class baseline (0.354; exact binomial test *p* ≥ 0.791 for all models), and both EDA and clustering show near-zero relationship between the input features and `Quality_Label`. The empirical evidence indicates that these features do not carry usable predictive signal for `Quality_Label`.
 
 ## Repository Structure
 | Path | Description |
 |---|---|
 | `CSE422_Project_Notebook.ipynb` | Complete executed notebook with outputs and plots (EDA, pre-processing, modeling, K-Means, evaluation, conclusion) |
-| `cse422_sec07_labGroup_02.csv` | Assigned project dataset |
+| `cse422_sec07_labGroup_02.csv` | Project dataset (1,600 modules, 9 attributes) |
 | `report/CSE422_Project_Report.pdf` | Compiled IEEE-format report |
 | `report/latex/` | IEEE-format LaTeX report source (`main.tex`) and figures |
 | `requirements.txt` | Python package requirements |
