@@ -8,8 +8,10 @@
 \graphicspath{{figures/}}
 \hyphenation{Naive Bayes}
 
+\input{generated_metrics.tex}
+
 \begin{document}
-\title{Predicting Software Code Quality from Source-Code Metrics: A Comparison of Supervised Classifiers and K-Means Clustering}
+\title{Predicting Software Code Quality from Source-Code Metrics: A Leakage-Free Nested Validation and Clustering Study}
 
 \author{shovon05\\
 CSE422: Artificial Intelligence, Department of Computer Science and Engineering, BRAC University, Fall 2026}
@@ -18,172 +20,212 @@ CSE422: Artificial Intelligence, Department of Computer Science and Engineering,
 \maketitle
 
 \begin{abstract}
-\textit{Code reviews take time, and software teams often look to static and process metrics to decide which modules need closer attention. This study tests whether eight commonly recorded metrics can predict a module's quality tier (\textit{Low}, \textit{Medium}, or \textit{High}) across 1,600 code modules. Before modeling, we inspected the data for quality defects, replaced 31 impossible negative churn values with missing entries, and ran a leakage-free pipeline—stratified 70/30 splitting followed by training-only median imputation, encoding, and standardization. We compared a TensorFlow/Keras neural network with logistic regression, k-nearest neighbors (KNN), a decision tree, and Gaussian naive Bayes, tuning each via five-fold cross-validation, and also applied K-means clustering without labels to check for natural groupings. On the held-out test set ($n=480$), accuracy ranged from 0.269 to 0.338, short of the 0.354 majority-class baseline, while macro-AUC stayed near chance (0.463--0.491). The neural network scored highest by macro F1 (0.325), though well within sampling noise ($p \ge 0.791$ against the baseline), and K-means clusters showed no meaningful overlap with the true labels (adjusted Rand index $-0.0005$). Taken together, these results suggest the recorded metrics carry little usable signal for quality prediction, pointing to the need for richer features and closer scrutiny of how quality labels are assigned.}
+\textit{Software teams often rely on static and process metrics to prioritize manual code review. This study tests whether eight supplied metrics can predict an ordered three-tier quality label (\textit{Low}~$<$~\textit{Medium}~$<$~\textit{High}) across \NRows{} code modules, using the five required CSE422 supervised classifiers—logistic regression, k-nearest neighbors (KNN), decision tree, Gaussian naive Bayes, and a TensorFlow/Keras sequential neural network—alongside three chance baselines and two separate K-means clustering experiments. Remediating inner-fold preprocessing leakage, metric mismatch, and test-set winner selection from an earlier baseline (v0), we treat the previously exposed 480-row v0 test split strictly as an archival benchmark and execute all diagnostics, sensitivity checks (\texttt{Code\_Churn} sign convention, \texttt{Num\_Bugs} timing exclusion, and controlled feature ablations F0--F5), and 3$\times$3 nested stratified cross-validation inside the \NDev{}-row development partition using \textbf{macro-F1} as the primary objective. Label-permutation tests (\PermN{} shuffles) show no significant signal for logistic regression ($p_{\mathrm{Holm}} = \PermLRPHolm{}$) or decision tree ($p_{\mathrm{Holm}} = \PermDTPHolm{}$). Out-of-fold development macro-F1 spans chance levels, with \SelectedModel{} ranking highest (\SelectedDevFOne{}, AUC \SelectedDevAUC{}) against a multi-seed stratified baseline mean of \StratDevFOne{}~$\pm$~\StratDevFOneSD{} and uniform mean of \UnifDevFOne{}. All Holm-adjusted McNemar tests against the majority baseline yield $p_{\mathrm{Holm}} \ge \MinMcNemarPHolm{}$. Unsupervised K-means clustering separates weakly at natural $k = \NaturalK{}$ (silhouette \NaturalKSil{}) and shows near-zero alignment with quality tiers at fixed $k = 3$ (ARI \KMThreeARI{}, NMI \KMThreeNMI{}). Taken together, the revised leakage-free study confirms a negative-result feasibility finding: the supplied metrics contain negligible detectable signal for predicting \texttt{Quality\_Label}.}
 \end{abstract}
 
 \begin{IEEEkeywords}
-Classification, code metrics, decision tree, Gaussian naive Bayes, K-means clustering, k-nearest neighbors, neural networks, ROC-AUC, software quality prediction.
+Classification, code metrics, decision tree, Gaussian naive Bayes, K-means clustering, k-nearest neighbors, nested cross-validation, neural networks, permutation test, software quality prediction.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{I}{n} large codebases, giving every module the same depth of manual review is rarely practical. Teams therefore turn to measurable properties—size, control-flow complexity, change history, and testing habits—in the hope of flagging riskier code early. Classic indicators such as McCabe's cyclomatic complexity \cite{mccabe} remain staples of this effort because they are cheap to compute and easy to track over time.
+\IEEEPARstart{I}{n} large codebases, giving every module the same depth of manual review is rarely practical. Teams therefore turn to measurable properties—size, control-flow complexity, change history, and testing habits—hoping to flag riskier code early \cite{mccabe}.
 
-Here, we test whether eight such metrics can reliably classify a code module into one of three quality tiers (\texttt{Quality\_Label}: \textit{Low}, \textit{Medium}, or \textit{High}). We evaluate a feed-forward neural network alongside four classical classifiers, and then drop the labels altogether to see whether K-means clustering uncovers groups that line up with quality. Our evaluation follows standard multi-class confusion-matrix and ROC analysis \cite{notes}. Crucially, the goal is not merely to chase a higher accuracy score; it is to check objectively whether the features hold real predictive signal at all. When the evidence points to a negative result, reporting it plainly is far more useful than overstating weak gains.
+This report asks a sharply defined research question: \textit{can the eight supplied source-code metrics predict the supplied three-tier \texttt{Quality\_Label} (\textit{Low}~$<$~\textit{Medium}~$<$~\textit{High}) better than chance baselines under leakage-free, reproducible nested cross-validation?} Our evaluation follows standard multi-class confusion-matrix and ROC analysis \cite{notes,fawcett}, supplemented with ordinal metrics, paired statistical comparisons, permutation tests, and learning curves.
+
+In addition to evaluating the five required supervised model families, we run K-means clustering \cite{lloyd} as two separate unsupervised experiments—natural structure discovery versus fixed $k=3$ label alignment. Equally important, we preserve and document an earlier baseline revision (v0), correct its validation flaws (inner-CV preprocessing leakage, accuracy-versus-macro-F1 mismatch, test-set winner selection, unvalidated Keras training, and conflated K-means objectives), and report the actual revised outcome without manufacturing accuracy.
 
 \section{Dataset Description}
-The dataset (\texttt{cse422\_\allowbreak sec07\_\allowbreak labGroup\_\allowbreak 02.csv}) covers \textbf{1,600 code modules} across \textbf{9 columns}: eight input features and one target. Seven predictors are numerical, one (\texttt{Has\_Unit\_Tests}) is binary, and the target spans three discrete classes (Table~\ref{tab:features}). Because the classes are nearly balanced (\textit{Low}: 533, \textit{Medium}: 501, \textit{High}: 566), always predicting \textit{High} already yields 35.4\,\% accuracy; that simple rule serves as our chance-level baseline. All loading and preprocessing were carried out in Python with pandas \cite{pandas} and scikit-learn \cite{sklearn}.
+The raw dataset (\texttt{cse422\_\allowbreak sec07\_\allowbreak labGroup\_\allowbreak 02.csv}, SHA-256 \texttt{\DatasetSHA{}}, unmodified on disk) contains \textbf{\NRows{} code modules} across \textbf{9 columns}: eight predictors and one target (Table~\ref{tab:features}). Class counts are nearly balanced: \textit{Low}~$= 533$ (33.3\,\%), \textit{Medium}~$= 501$ (31.3\,\%), and \textit{High}~$= 566$ (35.4\,\%).
 
 \begin{table}[!t]
-\caption{Features of the dataset}
+\caption{Dataset schema and provenance status}
 \label{tab:features}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}p{3.6cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.5cm}@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}p{3.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.7cm}@{}}
 \toprule
-Feature & Type & Meaning\\
+Column & Type & Observed range / note\\
 \midrule
-\texttt{Lines\_of\_Code} & numerical & size of the module\\
-\texttt{Cyclomatic\_Complexity} & numerical & independent code paths\\
-\texttt{Num\_Functions} & numerical & functions in the module\\
-\texttt{Code\_Churn} & numerical & recent code change volume\\
-\texttt{Comment\_Density} & numerical & share of comment lines\\
-\texttt{Num\_Bugs} & numerical & reported bugs\\
-\texttt{Has\_Unit\_Tests} & binary & unit tests present\\
-\texttt{Code\_Owner\_Experience} & numerical & owner experience level\\
-\texttt{Quality\_Label} & categorical & \textbf{target} (3 classes)\\
+\texttt{Lines\_of\_Code} & integer* & $[106, 9998]$; 80 NaN\\
+\texttt{Cyclomatic\_Complexity} & integer & $[1, 49]$; basis UNKNOWN\\
+\texttt{Num\_Functions} & integer & $[5, 199]$\\
+\texttt{Code\_Churn} & float & $[-64.3, 295.1]$; 80 NaN, \NegChurnCount{} $<0$\\
+\texttt{Comment\_Density} & float & $[0.101, 1.000]$; 80 NaN\\
+\texttt{Num\_Bugs} & integer & $[0, 10]$; timing UNKNOWN\\
+\texttt{Has\_Unit\_Tests} & binary & No: 820, Yes: 780\\
+\texttt{Code\_Owner\_Experience} & integer & $[1, 9]$; units UNKNOWN\\
+\texttt{Quality\_Label} & target & 3 classes; rubric UNKNOWN\\
 \bottomrule
+\multicolumn{3}{@{}l}{\scriptsize *Stored as \texttt{float64} due to missing entries; 0 non-integers observed.}
 \end{tabular}
 \end{table}
 
+\textbf{Provenance and limitations.} Supplier identity, upstream collection or generation method, license, exact unit conventions for \texttt{Code\_Churn} and \texttt{Code\_Owner\_Experience}, the observation window for \texttt{Num\_Bugs}, and the \texttt{Quality\_Label} labeling rubric are \textbf{UNKNOWN} in the repository documentation (detailed in \texttt{docs/DATA\_CARD.md}). No grouping or timestamp columns exist, so row independence cannot be verified. Weak correlations and anomalous values are consistent with noisy or limited-signal data, but do \emph{not} prove that the dataset is synthetic.
+
 \section{Exploratory Data Analysis}
-Before fitting any model, we checked distributions, data quality, and pairwise relationships. Three columns—\texttt{Lines\_of\_Code}, \texttt{Code\_Churn}, and \texttt{Comment\_Density}—are missing 80 values each, leaving 229 rows (14.3\,\%) incomplete. \texttt{Code\_Churn} also holds 31 negative entries, which make no physical sense for a measure of change volume. No duplicate rows were found. Six of the seven numerical attributes are fairly symmetric; only \texttt{Num\_Bugs} leans moderately right (skewness 0.668). Using the $1.5\times\text{IQR}$ rule, we flagged 18 outliers in \texttt{Num\_Bugs} and 8 in \texttt{Code\_Churn}. Since those values remain realistic for active modules, we kept them.
+Recalculating directly from the raw CSV yields \textbf{\RawMissCells{} missing cells} across \textbf{\RawIncRows{} incomplete rows} (14.3\,\%): 80 missing each in \texttt{Lines\_of\_Code}, \texttt{Code\_Churn}, and \texttt{Comment\_Density} (co-occurrence: 73, 72, and 73 single-column; 4, 4, and 3 pairwise; 0 triple-missing). There are \NegChurnCount{} negative \texttt{Code\_Churn} entries (minimum $-64.28$), 0 exact duplicate rows, and 0 conflicting predictor-only duplicates (1,600 unique predictor vectors). IQR flagging identifies 18 outliers in \texttt{Num\_Bugs} and 8 in \texttt{Code\_Churn}; all are retained as plausible active-module measurements.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{eda_class_balance.png}
-\caption{Class distribution of the target (left) and of \texttt{Has\_Unit\_Tests} (right).}
+\caption{Distribution of \texttt{Quality\_Label} (left) and \texttt{Has\_Unit\_Tests} (right).}
 \label{fig:balance}
 \end{figure}
 
-As Fig.~\ref{fig:balance} illustrates, the target classes are close enough in size that no resampling is needed. The real warning sign appears in the correlation heatmap (Fig.~\ref{fig:corr}): predictors show almost no linear relationship with one another (largest $|r| = 0.077$) or with the encoded target (largest correlation is $0.035$, for \texttt{Has\_Unit\_Tests}). Mean feature values barely shift across the three quality tiers. One-way ANOVA tests across numerical features turned up nothing significant (smallest $p = 0.354$). For \texttt{Has\_Unit\_Tests}, a chi-square test gave $p = 0.029$ with Cram\'er's $V = 0.066$—a negligible effect that vanishes once corrected for multiple testing. Even before training begins, the exploratory picture strongly hints that separation will be difficult. Additional exploratory figures (feature histograms, IQR boxplots, missing-value breakdowns, and multi-method target-correlation charts) are provided in the companion notebook, which contains all 13 generated plots.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{eda_missing.png}
+\caption{Missing and invalid value audit on the raw CSV (left) and missingness by quality tier on the development split (right).}
+\label{fig:missing}
+\end{figure}
+
+Figs.~\ref{fig:balance}--\ref{fig:missing} confirm near-balanced labels (making resampling/SMOTE unnecessary) and no strong missingness imbalance across tiers. Pairwise linear correlations (Fig.~\ref{fig:corr}) remain negligible between predictors (max $|r| = \MaxFeatCorr{}$) and with the integer-encoded target (max $|r| = \MaxTargetCorr{}$).
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.95\columnwidth]{eda_corr_heatmap.png}
-\caption{Pearson correlation heatmap. \texttt{Quality\_Level} encodes the target as \textit{Low}\,=\,0, \textit{Medium}\,=\,1, and \textit{High}\,=\,2.}
+\includegraphics[width=0.92\columnwidth]{eda_corr_heatmap.png}
+\caption{Pearson correlation heatmap across the raw dataset (\NRows{} modules; \texttt{Quality\_Level} encodes \textit{Low}\,=\,0, \textit{Medium}\,=\,1, \textit{High}\,=\,2).}
 \label{fig:corr}
 \end{figure}
 
+To probe beyond linear correlations on the \NDev{}-row development split, we computed Holm-adjusted ANOVA/$\chi^2$ tests with effect sizes ($\eta^2$, Cram\'er's $V$), mutual information compared against a 200-shuffle 95th-percentile reference, and local $k$-NN same-label neighbor agreement ($k \in \{3,5,11,21\}$; Fig.~\ref{fig:signal}). Every observed diagnostic sits inside or right beside the random-label band.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{eda_signal_diagnostics.png}
+\caption{Nonlinear signal probes on the development split: mutual information vs.\ 200-shuffle 95th percentile (left) and local $k$-NN label agreement vs.\ shuffled expectation (right).}
+\label{fig:signal}
+\end{figure}
+
+Finally, fold-safe label-permutation tests (\PermN{} permutations, \texttt{f1\_macro}) confirm no statistically detectable signal before tuning (Fig.~\ref{fig:perm}): logistic regression yields observed \PermLRFOne{} ($p_{\mathrm{Holm}} = \PermLRPHolm{}$) and decision tree yields \PermDTFOne{} ($p_{\mathrm{Holm}} = \PermDTPHolm{}$). Note that a nonsignificant permutation test reflects absence of detectable signal under these models, not proof that labels are strictly random.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{permutation_null_distributions.png}
+\caption{Label-permutation null distributions (\PermN{} shuffles, development split) for fold-safe logistic regression and decision tree pipelines.}
+\label{fig:perm}
+\end{figure}
+
 \section{Data Pre-processing}
-Table~\ref{tab:prep} outlines each issue uncovered during exploration and how we handled it.
+\textbf{Historical split preservation and exposure disclosure.} We preserve the v0 stratified 70/30 split (\texttt{random\_state = 42}): \NDev{} development rows and \NTest{} test rows. Because the v0 test split was publicly examined and used to pick the previous winner, it is \textbf{no longer a pristine independent holdout}. All revised preprocessing decisions, feature ablations, tuning, model selection, paired tests, and error analyses run strictly inside the \NDev{}-row development partition; the \NTest{}-row split is retained solely for archival reference.
+
+\textbf{Leakage-free fold-local pipelines.} In v0, median imputation and standardization were fitted across all 1,120 training rows \emph{before} \texttt{GridSearchCV} formed inner folds (inner-CV leakage). In this revision, deterministic label-free cleaning (keeping binary \texttt{Has\_Unit\_Tests} as a single 0/1 feature and recoding negative churn when \texttt{churn\_mode = recode}) is separated from learned preprocessing. Every \texttt{SimpleImputer}, optional missing indicator, and scaler (\texttt{StandardScaler}/\texttt{RobustScaler}; omitted for decision trees) is fitted strictly inside each training fold via scikit-learn \texttt{Pipeline} \cite{sklearn} and verified by automated leakage tests.
+
+\textbf{Sensitivity checks and controlled feature ablation.} Because upstream definitions are unavailable, we ran three controlled checks across identical development outer folds (Fig.~\ref{fig:ablation}, Table~\ref{tab:ablation}):
+\begin{itemize}
+\item \textit{\texttt{Code\_Churn} sign convention:} Recoding the \NegChurnCount{} negative entries to NaN (\AfterRecodeIncRows{} incomplete rows) versus keeping signed values shifts macro-F1 trivially (LR: \ChurnRecodeLR{} vs.\ \ChurnSignedLR{}; DT: \ChurnRecodeDT{} vs.\ \ChurnSignedDT{}).
+\item \textit{\texttt{Num\_Bugs} timing ambiguity (F5):} Excluding \texttt{Num\_Bugs} tests whether bug counts mask target leakage; performance stays flat near chance, showing no detectable hidden leakage.
+\item \textit{Feature sets F0--F4:} Adding missing/invalid indicators (F1), four safe-denominator ratios (F2: bugs/KLOC, avg.\ function size, complexity/function, churn/LOC), two interactions (F3), and \texttt{log1p} transforms (F4) fails to beat F0 by the predeclared $+0.030$ practical threshold. We therefore retain \textbf{\SelectedFeatSet{}} as the simplest competitive representation.
+\end{itemize}
 
 \begin{table}[!t]
-\caption{Pre-processing issues and remediation}
-\label{tab:prep}
+\caption{Controlled feature ablation on shared outer CV folds (dev split)}
+\label{tab:ablation}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.5cm}@{}}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Issue & Action taken\\
+Set & Dim. & Logistic Reg. F1 & Decision Tree F1\\
 \midrule
-Missing values (3 features) & median imputation (training fit only)\\
-Negative \texttt{Code\_Churn} ($n=31$) & recoded as missing, then imputed\\
-Duplicate rows & none found\\
-Binary \texttt{Has\_Unit\_Tests} & encoded as No\,=\,0, Yes\,=\,1\\
-Target \texttt{Quality\_Label} & ordinal encoding (0, 1, 2)\\
-Heterogeneous scales & z-score standardization (training fit only)\\
-Feature selection & all 8 features retained\\
-Feature engineering & 3 ratio features tested, discarded\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{Missing and invalid entries.} Recoding the 31 negative churn values as missing pushed total missingness in \texttt{Code\_Churn} to 111 rows (6.9\,\%) and incomplete records to 258 (16.1\,\%). Dropping nearly a sixth of the dataset would throw away too much data, so we replaced missing values with the median, which handles outliers gracefully (training-set medians: \texttt{Lines\_\allowbreak of\_\allowbreak Code}\,=\,5{,}015.5, \texttt{Code\_\allowbreak Churn}\,=\,104.062, and \texttt{Comment\_\allowbreak Density}\,=\,0.542).
-
-\textbf{Splitting and leakage control.} We created a stratified 70/30 split (1,120 training and 480 test modules, fixed seed 42) \emph{before} any imputation, feature checks, or scaling. Every learned statistic was fitted solely on the training split and then applied to the test set, ensuring zero leakage.
-
-\textbf{Feature selection.} None of the predictors are redundant: peak absolute correlation is 0.077 across the full dataset and 0.060 on the training split. On the training data, ANOVA F-tests, a chi-square test, and mutual information scores found no statistically convincing link to the target after Bonferroni correction across eight tests ($\alpha = 0.05/8 = 0.00625$; lowest $p = 0.046$ for \texttt{Has\_Unit\_Tests}). Because pruning features on noise-level rankings would be arbitrary, we kept all eight.
-
-\textbf{Feature engineering.} Software-engineering studies often derive ratios such as bugs per thousand lines, average function size, and complexity per function. Adding those three features shifted five-fold cross-validated accuracy by $+0.005$ for logistic regression and $-0.016$ for a random forest—smaller than the fold-to-fold standard deviation of roughly 0.026 and inconsistent in direction—so we left them out.
-
-\textbf{Scaling.} Finally, we standardized all features to zero mean and unit variance so distance-based and gradient-based models (KNN, the neural network, logistic regression, and K-means) treat every metric on an equal footing.
-
-\section{Model Training}
-\subsection{Supervised Models}
-We trained five classifiers spanning distinct model families: a \textbf{neural network}, \textbf{logistic regression}, \textbf{k-nearest neighbors (KNN)}, a \textbf{decision tree}, and \textbf{Gaussian naive Bayes}. The neural network uses the TensorFlow/Keras \cite{tensorflow} \texttt{Sequential} API with ReLU-activated \texttt{Dense} hidden layers, a three-unit softmax output layer, the Adam optimizer (learning rate 0.001), and sparse categorical cross-entropy loss (Fig.~\ref{fig:loss}). A majority-class dummy classifier served as our reference floor. Hyperparameters were selected exclusively through five-fold stratified grid search on the training split (Table~\ref{tab:tune}), leaving the test set completely untouched.
-
-\begin{table}[!t]
-\caption{Selected hyperparameters and cross-validated accuracy}
-\label{tab:tune}
-\centering
-\footnotesize
-\begin{tabular}{@{}lll@{}}
-\toprule
-Model & Best setting & CV accuracy\\
-\midrule
-Logistic Regression & $C=1$ & 0.348 \\
-KNN & $k=3$ & 0.339 \\
-Decision Tree & depth $=5$, min leaf $=1$ & 0.340 \\
-Naive Bayes & var. smoothing $=10^{-9}$ & 0.366 \\
-Neural Network & hidden $=(8)$, epochs $=50$ & 0.363 \\
+\AblationRows
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.85\columnwidth]{neural_network_loss_curve.png}
-\caption{Training loss of the tuned neural network per epoch.}
+\includegraphics[width=\columnwidth]{feature_ablation.png}
+\caption{Mean outer-CV macro-F1 ($\pm$ SD) across feature sets F0--F5 on identical development splits (no Random Forest used).}
+\label{fig:ablation}
+\end{figure}
+
+\section{Model Training}
+\subsection{Chance Baselines and Nested 3$\times$3 Stratified CV}
+Because majority-class guessing artificially depresses macro-F1 (\MajorityDevFOne{} despite \MajorityDevAcc{} accuracy), we evaluate three chance baselines across identical outer folds: \textit{most\_frequent}, \textit{stratified random}, and \textit{uniform random} (stochastic baselines averaged over five fixed seeds: $[42, 123, 2026, 7, 101]$).
+
+All five required classifiers—logistic regression (expanded L2/L1 regularization with compatible \texttt{lbfgs}/\texttt{saga} solvers), KNN ($k \in \{3,5,7,11,15,21,31\}$, uniform/distance, $p \in \{1,2\}$, standard/robust scaling), decision tree (criterion, depth, split, leaf $\ge 5$, \texttt{ccp\_alpha}), Gaussian naive Bayes (\texttt{var\_smoothing} $\in [10^{-12}, 10^{-1}]$), and TensorFlow/Keras \cite{tensorflow} \texttt{Sequential} ANN—are evaluated using \textbf{3$\times$3 nested stratified cross-validation} inside the \NDev{}-row development partition, with \textbf{macro-F1} as the sole tuning and selection objective.
+
+\begin{table*}[!t]
+\caption{Default vs.\ tuned nested 3$\times$3 CV on development split (primary metric = macro-F1)}
+\label{tab:nestedcv}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Model & Default F1 & Tuned F1 $\pm$ SD & Tuning $\Delta$ & Tuned Acc. & Tuned Bal. Acc. & $\Delta$ vs.\ Best Dummy & Runtime (s)\\
+\midrule
+\NestedCVRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{nested_cv_comparison.png}
+\caption{Default versus tuned nested outer-CV macro-F1 ($\pm$ SD) with majority and multi-seed stratified baseline references.}
+\label{fig:nested}
+\end{figure}
+
+For the Keras ANN, an 8-configuration controlled grid explores compact hidden topologies $(4,)$, $(8,)$, $(16,)$, $(16,8)$, $(32,16)$, Adam learning rates, batch sizes, L2 weight decay, and dropout, with dynamic input dimensions and a 3-class softmax output. Crucially, each fit carves out a 15\,\% stratified early-stopping validation split from the \emph{current training fold} \textbf{before} fitting its fold-local imputer and scaler (\texttt{EarlyStopping} on \texttt{val\_loss}, patience 10, restoring best weights). Finalists are refit across three seeds ($[42, 123, 2026]$). Fig.~\ref{fig:loss} illustrates the fold-safe training and validation curves: optimal validation epochs swing widely (mean \ANNEpochMean{}, range $[5,120]$; mean seed SD \ANNSeedSD{}) around uniform chance cross-entropy ($\ln 3 \approx 1.099$), confirming minimal learnable signal.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{neural_network_loss_curve.png}
+\caption{Fold-safe Keras training loss vs.\ inner validation loss (3 outer folds $\times$ 3 finalist seeds) relative to uniform chance loss ($\ln 3$).}
 \label{fig:loss}
 \end{figure}
 
-\subsection{Unsupervised Clustering: K-Means}
-To look for structure without using the labels, we removed \texttt{Quality\_Label} and ran K-means \cite{lloyd} on all 1,600 standardized modules. We swept $k=2,\dots,10$ using both the elbow method and silhouette scores \cite{silhouette} (Fig.~\ref{fig:kelbow}). Inertia drops steadily from 11,195 at $k=2$ to 7,836 at $k=10$ with no clear bend, while silhouette peaks modestly at $k=2$ (0.131) and stays flat between 0.103 and 0.109 afterward—a sign of heavily overlapping points rather than crisp clusters. We set $k=3$ to match the three quality tiers and compared the resulting assignments against the withheld labels.
+\subsection{Unsupervised Clustering: K-Means (Separated Experiments)}
+To avoid conflating internal structure with target alignment, K-means ($n_{\mathrm{init}} = 20$, five fixed seeds) runs on the standardized \NDev{}-row development matrix as two distinct experiments:
+
+\textbf{Experiment A (natural $k$, no labels used).} Sweeping $k=2,\dots,10$ (Fig.~\ref{fig:kelbow}), inertia drops smoothly without a sharp elbow, and mean silhouette peaks modestly at $k = \NaturalK{}$ (silhouette \NaturalKSil{}, pairwise seed-stability ARI \NaturalKStab{}).
+
+\textbf{Experiment B (fixed $k = 3$ correspondence).} Setting $k=3$ yields silhouette \KMThreeSil{}, ARI \KMThreeARI{}, and NMI \KMThreeNMI{}—indicating near-chance alignment with quality tiers (Fig.~\ref{fig:pca}). In-sample descriptive Hungarian matching on development data yields \KMThreeMatchIn{}, and applying the dev-learned cluster-to-class map unchanged to the exposed test split yields \KMThreeMatchOOS{}. Neither figure represents independent classifier accuracy.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{kmeans_elbow_silhouette.png}
-\caption{Elbow curve (left) and silhouette score (right) for K-means.}
+\caption{K-means Experiment A (dev split, no labels): inertia, mean silhouette ($\pm$ seed SD), and pairwise seed-stability ARI.}
 \label{fig:kelbow}
 \end{figure}
 
-\section{Model Evaluation}
-Unless noted otherwise, all metrics below come from the held-out test set ($n=480$). Using standard definitions \cite{notes}, precision is $TP/(TP+FP)$, recall (sensitivity) is $TP/(TP+FN)$, specificity is $TN/(TN+FP)$, and $F1 = 2\,\text{Pr}\cdot\text{Re}/(\text{Pr}+\text{Re})$. For three-class evaluation, we apply these formulas one-vs-rest per class and report unweighted macro averages, which suit a nearly balanced dataset. Confusion matrices follow the \texttt{scikit-learn} layout, with actual classes on rows and predictions on columns.
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.68\textwidth]{kmeans_pca.png}
+\caption{K-means Experiment B ($k=3$, dev split) clusters (left) and true quality labels (right) projected onto two principal components (\PCAVarPct{}\,\% cumulative variance).}
+\label{fig:pca}
+\end{figure*}
 
-\subsection{Confusion Matrices and Summary Scores}
-In Fig.~\ref{fig:cm}, a strong classifier would concentrate counts along the main diagonal. Instead, predictions scatter across every cell, while the majority baseline simply places all 480 modules in the \textit{High} column. Table~\ref{tab:metrics} summarizes test and five-fold cross-validated performance, and Table~\ref{tab:ovr} details the one-vs-rest breakdown for the top-ranked model by macro F1.
+\section{Model Evaluation}
+\subsection{Development Out-of-Fold Metrics, Calibration \& Ordinal Errors}
+Table~\ref{tab:oof} consolidates all classification, probabilistic, and ordinal metrics (\textit{Low}~$=0 <$~\textit{Medium}~$=1 <$~\textit{High}~$=2$) on the \NDev{}-row development out-of-fold (OOF) predictions, alongside the archival exposed v0-split F1 column for transparency. Confusion matrices (Fig.~\ref{fig:cm}) scatter broadly across off-diagonal cells, and Table~\ref{tab:ovr} details the one-vs-rest breakdown for \SelectedModel{}, the top-ranked model under the predeclared development CV macro-F1 rule. Notably, \SelectedModel{} exhibits weaker probability calibration (higher log loss) than logistic regression, naive Bayes, and the neural network (Fig.~\ref{fig:cal}), reinforcing that small discrete-prediction F1 fluctuations do not imply reliable ranking or calibration.
+
+\begin{table*}[!t]
+\caption{Development out-of-fold metrics (nested 3$\times$3 CV, $n = 1{,}120$; primary = macro-F1). Exposed v0-split F1 is archival only.}
+\label{tab:oof}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Model & Macro-F1 & Acc. & Bal. Acc. & AUC & Log Loss & QWK & Ord. MAE & Extr. Err & Exp. v0 F1\\
+\midrule
+\DevOOFRows
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.78\textwidth]{confusion_matrices.png}
-\caption{Confusion matrices of all models on the test set (rows: actual, columns: predicted).}
+\includegraphics[width=0.68\textwidth]{confusion_matrices.png}
+\caption{Development out-of-fold confusion matrices (counts and row-normalized recall \,\%, rows = actual, columns = predicted).}
 \label{fig:cm}
 \end{figure*}
 
 \begin{table}[!t]
-\caption{Test-set results (macro averages) and 5-fold CV accuracy}
-\label{tab:metrics}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-Model & Acc. & Prec. & Rec. & F1 & AUC & CV acc.\\
-\midrule
-Logistic Regression & 0.269 & 0.250 & 0.263 & 0.250 & 0.467 & 0.338 \\
-KNN & 0.323 & 0.323 & 0.323 & 0.317 & 0.491 & 0.336 \\
-Decision Tree & 0.317 & 0.299 & 0.310 & 0.296 & 0.471 & 0.339 \\
-Naive Bayes & 0.296 & 0.291 & 0.291 & 0.286 & 0.463 & 0.339 \\
-\textbf{Neural Network} & \textbf{0.338} & \textbf{0.330} & \textbf{0.332} & \textbf{0.325} & \textbf{0.489} & \textbf{0.349} \\
-Majority baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 & 0.354 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[!t]
-\caption{One-vs-rest results of Neural Network (best model by macro F1)}
+\caption{One-vs-rest dev OOF breakdown for \SelectedModel{} (dev-selected)}
 \label{tab:ovr}
 \centering
 \footnotesize
@@ -192,28 +234,30 @@ Majority baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 & 0.354 \\
 \toprule
 Class & TP & FP & FN & TN & Prec. & Sens. & Spec. & F1\\
 \midrule
-Low & 46 & 91 & 114 & 229 & 0.336 & 0.287 & 0.716 & 0.310 \\
-Medium & 33 & 80 & 117 & 250 & 0.292 & 0.220 & 0.758 & 0.251 \\
-High & 83 & 147 & 87 & 163 & 0.361 & 0.488 & 0.526 & 0.415 \\
+\SelectedOVRRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{ROC Curves and AUC}
-Fig.~\ref{fig:roc} plots macro-averaged one-vs-rest ROC curves on specificity--sensitivity axes, where a random classifier traces the diagonal from $(0,1)$ to $(1,0)$ \cite{notes,fawcett}. Every model hugs that diagonal closely. Test macro-AUC sits between 0.463 and 0.491 (cross-validated AUC: 0.494--0.516), and 95\,\% bootstrap intervals reach at most 0.531. Because the scores hover around 0.5 rather than dipping decisively below it, the classifiers lack discriminative signal rather than making systematically inverted predictions—meaning post-hoc score inversion would only fit noise.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.78\columnwidth]{reliability_curves.png}
+\caption{Reliability curves for class \textit{High} on development OOF predictions (legend reports multiclass log loss).}
+\label{fig:cal}
+\end{figure}
+
+\subsection{ROC Curves \& Threshold Sensitivity}
+Development OOF macro-AUC across the five supervised classifiers spans \DevAUCLow{}--\DevAUCHigh{}, hugging the random-classifier diagonal (Fig.~\ref{fig:roc}). Table~\ref{tab:thr} reports threshold sensitivity for \SelectedModel{} on class \textit{High} (development OOF), illustrating the sensitivity--specificity trade-off at chance discrimination.
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.85\columnwidth]{roc_notes_single.png}
-\caption{Macro-averaged ROC curves (AUC in brackets).}
+\includegraphics[width=0.72\columnwidth]{roc_notes_single.png}
+\caption{Macro-averaged one-vs-rest ROC curves on development OOF predictions (AUC in brackets).}
 \label{fig:roc}
 \end{figure}
 
-\subsection{Threshold Sensitivity}
-Varying the probability cutoff for class \textit{High} on the neural network traces the expected trade-off between sensitivity and specificity (Table~\ref{tab:thr}). A cutoff of 0 flags every module as positive (sensitivity 1, specificity 0), whereas 1 flags none (sensitivity 0, specificity 1). At the standard 0.5 threshold, sensitivity (0.018) and specificity (0.971) sum to 0.989—nearly 1.0, again echoing chance-level behavior.
-
 \begin{table}[!t]
-\caption{Threshold vs.\ sensitivity and specificity (Neural Network, class High)}
+\caption{Threshold sensitivity (\SelectedModel{}, class \textit{High}, dev OOF)}
 \label{tab:thr}
 \centering
 \footnotesize
@@ -221,36 +265,44 @@ Varying the probability cutoff for class \textit{High} on the neural network tra
 \toprule
 Thr. & TP & FP & FN & TN & Sens. & Spec.\\
 \midrule
-0 & 170 & 310 & 0 & 0 & 1.000 & 0.000 \\
-0.25 & 153 & 283 & 17 & 27 & 0.900 & 0.087 \\
-0.5 & 3 & 9 & 167 & 301 & 0.018 & 0.971 \\
-0.75 & 0 & 0 & 170 & 310 & 0.000 & 1.000 \\
-1 & 0 & 0 & 170 & 310 & 0.000 & 1.000 \\
+\ThresholdRows
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Significance Checks and Cluster Alignment}
-With $n=480$ test modules, the 95\,\% confidence interval around an accuracy near 0.33 spans roughly $\pm 4$ percentage points, making narrow gaps between models statistically indistinguishable. One-sided exact binomial tests against the 0.354 majority-class rate returned $p \ge 0.791$ for all five classifiers, confirming that none beat simply predicting \textit{High}.
+\subsection{Paired Statistical Tests \& Learning Curves}
+Because all models evaluate the exact same \NDev{} development observations, we compute 2,000-replicate paired bootstrap confidence intervals for macro-F1 differences (versus the fixed-seed stratified baseline) and accuracy differences (versus the majority baseline), alongside McNemar tests with Holm correction across the five classifiers (Table~\ref{tab:paired}). Every confidence interval spans zero, and every Holm-adjusted McNemar $p$-value equals 1.000.
 
-Turning back to K-means ($k=3$), cluster sizes came out to 349, 595, and 656, with a silhouette score of 0.109. When compared against the true quality labels, the adjusted Rand index was $-0.0005$ and normalized mutual information was 0.0006; even after optimal one-to-one Hungarian matching, accuracy reached only 0.349. As the 2-D PCA projection confirms (Fig.~\ref{fig:pca}), all three quality tiers mix almost evenly across every cluster.
-
-\begin{figure*}[!t]
+\begin{table}[!t]
+\caption{Paired comparisons on dev OOF ($n = 1{,}120$, 2,000 bootstraps)}
+\label{tab:paired}
 \centering
-\includegraphics[width=0.78\textwidth]{kmeans_pca.png}
-\caption{K-means clusters (left) and true quality labels (right) projected onto the first two principal components.}
-\label{fig:pca}
-\end{figure*}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model & $\Delta$F1 vs.\ strat.\ [95\,\% CI] & $\Delta$Acc vs.\ maj.\ [95\,\% CI] & A/B & $p_{\mathrm{Holm}}$\\
+\midrule
+\PairedStatRows
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{learning_curves.png}
+\caption{Learning curves across fixed outer development folds for logistic regression, decision tree, and majority baseline.}
+\label{fig:lc}
+\end{figure}
+
+Learning curves (Fig.~\ref{fig:lc}) show validation macro-F1 remaining flat near 0.33 across increasing training fold sizes—the signature of weak predictive signal rather than pure data starvation. Held-out permutation importances averaged across outer folds remain near zero for every predictor (non-causal diagnostic; detailed in \texttt{artifacts/results.json}).
 
 \section{Conclusion}
-Under our pre-specified selection rule (highest test macro F1), the \textbf{Neural Network} leads the five trained models (accuracy 0.338, precision 0.330, recall 0.332, F1 0.325, AUC 0.489), while KNN holds a slim edge in test AUC (0.491 vs.\ 0.489). Across five-fold cross-validation, however, every classifier clusters tightly between 0.336 and 0.349 accuracy (Table~\ref{tab:metrics}), and none surpass the 0.354 majority baseline. In practical terms, none of the models are useful for predicting \texttt{Quality\_Label} from these data.
+Remediating the validation defects of v0 leaves the core scientific conclusion stronger and clearer. Although \SelectedModel{} achieves the highest development nested-CV macro-F1 (\SelectedDevFOne{}), every model remains within sampling noise of multi-seed chance baselines (stratified \StratDevFOne{}~$\pm$~\StratDevFOneSD{}, uniform \UnifDevFOne{}), permutation tests show no significant signal ($p_{\mathrm{Holm}} = \PermLRPHolm{}$ and $\PermDTPHolm{}$), paired bootstrap CIs span zero, Holm-adjusted McNemar tests yield $p_{\mathrm{Holm}} \ge \MinMcNemarPHolm{}$, and K-means clustering fails to align with quality tiers (ARI \KMThreeARI{}). On the archived exposed v0 split (\NTest{} rows), majority guessing achieves \ExpTestMajAcc{} accuracy and the best revised model reaches \ExpTestBestFOne{} macro-F1—matching the original negative finding.
 
-Several factors explain this outcome. Most directly, the recorded metrics appear to carry very little information about the target: correlations stay below 0.04, no statistical test clears multiple-testing correction, features behave nearly independently of each other, and K-means yields chance-level agreement. While observational data cannot prove strict independence, every diagnostic points in the same direction. Real-world drivers of code quality—such as architectural cleanliness, review rigor, or team conventions—may simply be missing from the table, and subjective or noisy labeling would cap any learner near chance. Data defects (missing values and negative churn) affect too small a slice of rows to explain the collapse, and derived ratio features added no signal. Consequently, flexible models (decision tree, KNN with $k=3$, neural network) latch onto training noise, while simpler models find no boundary to learn; several tuned hyperparameters even hit search-grid edges, another hallmark of absent structure.
+\textbf{Recommendation.} None of the trained classifiers are suitable for deployment. Meaningful progress requires verifying the provenance and labeling protocol of \texttt{Quality\_Label}, documenting metric units and observation windows (especially \texttt{Code\_Churn} and \texttt{Num\_Bugs}), and gathering richer domain-relevant software-engineering features (e.g., test coverage, coupling, cohesion, review rigor, and module history) paired with an unexposed validation set.
 
-Given these findings, none of the trained models should be deployed as-is. Meaningful progress would require richer, domain-relevant code metrics and a clear audit of how \texttt{Quality\_Label} is defined and collected.
-
-\section*{Code Availability}
-The executed notebook, dataset, LaTeX source, and figures are available at \texttt{https://github.com/\allowbreak shovon05/\allowbreak flex422}. An interactive one-click Google Colab link is provided in the repository \texttt{README.md}.
+\section*{Code Availability \& Reproducibility}
+All artifacts—canonical executed notebook, unchanged raw CSV (SHA-256 verified), \texttt{docs/} (\texttt{DATA\_CARD.md}, \texttt{EXPERIMENT\_PROTOCOL.md}, \texttt{LIMITATIONS.md}, \texttt{IMPROVEMENT\_AUDIT.md}), \texttt{artifacts/} (\texttt{data\_audit.json}, \texttt{split\_indices.json}, \texttt{cv\_results.csv}, \texttt{oof\_predictions.csv}, \texttt{results.json}), automated \texttt{pytest} suite, and this LaTeX report—are maintained at \texttt{https://github.com/\allowbreak shovon05/\allowbreak flex422}. Report metrics and figures are synced programmatically from \texttt{artifacts/results.json}.
 
 \begin{thebibliography}{9}
 \bibitem{notes} ``CSE422: Artificial Intelligence --- Class notes: Model evaluation,'' BRAC University, Dhaka, Bangladesh, 2026.
