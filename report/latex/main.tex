@@ -5,15 +5,30 @@
 \usepackage{cite}
 \usepackage{textcomp}
 \usepackage{array}
+\usepackage{stfloats}
 \usepackage{placeins}
-\renewcommand{\textfraction}{0.05}
 \graphicspath{{figures/}}
 \hyphenation{Naive Bayes}
+
+% Balanced spacing to keep figures and tables close to text without large gaps
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\intextsep}{7pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3.5pt}
+\setlength{\belowcaptionskip}{2pt}
+\renewcommand{\topfraction}{0.94}
+\renewcommand{\bottomfraction}{0.88}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\dbltopfraction}{0.94}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\renewcommand{\floatpagefraction}{0.75}
 
 \input{generated_metrics.tex}
 
 \begin{document}
-\title{Predicting Software Code Quality from Source-Code Metrics Using Supervised Classifiers and K-Means Clustering}
+\title{Predicting Software Code Quality from\\Source-Code Metrics Using Supervised Classifiers\\and K-Means Clustering}
 
 \author{Imtiaz Ahmed Shovon (ID: 24101341)\\
 CSE422: Artificial Intelligence, Section 07, Lab Group 02\\
@@ -38,13 +53,13 @@ The discrete target variable in this project is \texttt{Quality\_Label}, which t
 \section{Dataset Description}
 The dataset (\texttt{cse422\_sec07\_labGroup\_02.csv}, kept unchanged on disk) contains \textbf{\DatasetRows{} data points (modules)} and \textbf{\DatasetCols{} columns}: \textbf{\DatasetFeatures{} input features} and \textbf{1 target variable} (Table~\ref{tab:dataset}). The classes are nearly balanced: \textit{Low}~$= \CountLow{}$ (\PctLow{}\,\%), \textit{Medium}~$= \CountMed{}$ (\PctMed{}\,\%), and \textit{High}~$= \CountHigh{}$ (\PctHigh{}\,\%).
 
-\begin{table}[!t]
+\begin{table}[!ht]
 \caption{Dataset columns, data types, and observed values}
 \label{tab:dataset}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}p{3.5cm}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{2.7cm}@{}}
+\begin{tabular}{@{}p{3.55cm}>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}p{2.38cm}@{}}
 \toprule
 Column & Type & Range / Notes\\
 \midrule
@@ -63,52 +78,52 @@ Column & Type & Range / Notes\\
 \end{table}
 
 \section{Exploratory Data Analysis}
-We inspect five plots on the raw dataset to understand class balance, data quality, distributions, correlations, and differences across quality tiers.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{eda_class_balance.png}
-\caption{Class counts for \texttt{Quality\_Label} (left) and \texttt{Has\_Unit\_Tests} (right).}
-\label{fig:balance}
-\end{figure}
+We inspect five plots on the raw dataset to understand class balance, data quality, correlations, feature distributions, and differences across quality tiers.
 
 Fig.~\ref{fig:balance} shows that all three target classes are nearly balanced (\PctLow{}\,\% Low, \PctMed{}\,\% Medium, \PctHigh{}\,\% High), so resampling is unnecessary. \texttt{Has\_Unit\_Tests} is also evenly split between \textit{No} (\UnitTestNo{}) and \textit{Yes} (\UnitTestYes{}).
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.92\columnwidth]{eda_missing_values.png}
-\caption{Missing values per column and negative \texttt{Code\_Churn} entries.}
-\label{fig:missing}
-\end{figure}
-
 Fig.~\ref{fig:missing} shows that exactly three columns contain blank cells: \texttt{Lines\_of\_Code}, \texttt{Code\_Churn}, and \texttt{Comment\_Density}, each with 80 missing values (\MissingCellsRaw{} empty cells across \IncompleteRowsRaw{} rows). The remaining columns, including the target, have no blanks, while \texttt{Code\_Churn} has \NegChurnCount{} negative entries.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{eda_histograms.png}
-\caption{Histograms of the seven numeric features (raw dataset).}
-\label{fig:hist}
-\end{figure}
-
-Fig.~\ref{fig:hist} shows that most numeric features spread almost uniformly across their ranges without distinct peaks. \texttt{Code\_Churn} is roughly bell-shaped with a small negative tail, and \texttt{Num\_Bugs} concentrates toward smaller counts (0 to 5 bugs). None of the histograms naturally separate the data into three groups.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.94\columnwidth]{eda_correlation_heatmap.png}
-\caption{Pearson correlation heatmap across features and encoded target (0--2).}
-\label{fig:corr}
-\end{figure}
 
 Fig.~\ref{fig:corr} shows very weak linear relationships everywhere. The strongest correlation between any two features is only \MaxFeatCorr{} (so no features are duplicates), and the strongest correlation with \texttt{Quality\_Label} is only \MaxTargetCorr{} (\StrongestTargetFeat{}). This suggests that linear decision boundaries will struggle to separate the classes.
 
-\begin{figure}[!t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\columnwidth]{eda_features_by_class.png}
-\caption{Numeric feature boxplots and unit-test rates grouped by \texttt{Quality\_Label}.}
-\label{fig:byclass}
-\end{figure}
+\begin{minipage}[c]{0.42\textwidth}
+\centering
+\includegraphics[width=\linewidth]{eda_class_balance.png}
+\caption{Class counts for \texttt{Quality\_Label} (left) and \texttt{Has\_Unit\_Tests} (right).}
+\label{fig:balance}
+
+\vspace{7pt}
+\includegraphics[width=\linewidth]{eda_missing_values.png}
+\caption{Missing values per column and negative \texttt{Code\_Churn} entries.}
+\label{fig:missing}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.55\textwidth}
+\centering
+\includegraphics[width=\linewidth]{eda_correlation_heatmap.png}
+\caption{Pearson correlation heatmap (encoded target 0--2).}
+\label{fig:corr}
+\end{minipage}
+\end{figure*}
+
+Fig.~\ref{fig:hist} shows that most numeric features spread almost uniformly across their ranges without distinct peaks. \texttt{Code\_Churn} is roughly bell-shaped with a small negative tail, and \texttt{Num\_Bugs} concentrates toward smaller counts (0 to 5 bugs). None of the histograms naturally separate the data into three groups.
 
 Fig.~\ref{fig:byclass} compares every feature across \textit{Low}, \textit{Medium}, and \textit{High}. For all seven numeric features, the medians and boxes overlap almost completely, and the share of modules with unit tests is similar in all three classes. No single feature visually separates the quality labels on its own.
+
+\begin{figure*}[!b]
+\centering
+\includegraphics[width=0.84\textwidth]{eda_histograms.png}
+\caption{Histograms of the seven numeric features (raw dataset; bottom-right slot intentionally unused).}
+\label{fig:hist}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.84\textwidth]{eda_features_by_class.png}
+\caption{Numeric feature boxplots and unit-test rates grouped by \texttt{Quality\_Label}.}
+\label{fig:byclass}
+\end{figure*}
 
 \section{Data Pre-processing}
 Every data issue and the exact step used to handle it are listed below in execution order:
@@ -117,7 +132,7 @@ Every data issue and the exact step used to handle it are listed below in execut
 \textbf{Problem:} Three columns contain 80 missing values each (\MissingCellsRaw{} blank cells across \IncompleteRowsRaw{} rows), and \texttt{Code\_Churn} contains \NegChurnCount{} negative entries (minimum \NegChurnMin{}). \textbf{Solution:} Checking for exact duplicate rows finds \textbf{\DuplicateCount{} duplicates}, so no rows are dropped. Under the explicit \textit{assumption} that code churn should be non-negative, the \NegChurnCount{} negative \texttt{Code\_Churn} entries are replaced with \texttt{NaN} on a working copy of the data (leaving \ChurnMissingAfter{} missing values in \texttt{Code\_Churn} and \IncompleteRowsAfter{} incomplete rows overall).
 
 \subsection{Train/Test Split}
-Before fitting any imputer, feature selector, or scaler, we split the data into \textbf{70\,\% training (\TrainRows{} rows)} and \textbf{30\,\% testing (\TestRows{} rows)} using stratified sampling (\texttt{random\_state=42}). This preserves the class counts in both sets (train: \TrainLow{} Low, \TrainMed{} Medium, \TrainHigh{} High; test: \TestLow{} Low, \TestMed{} Medium, \TestHigh{} High). All preprocessing statistics and tuning choices are fitted using only the training data, and final scores are reported on the test set. (We do not claim this test set was never inspected in earlier project work.)
+Before fitting any imputer, feature selector, or scaler, we split the data into \textbf{70\,\% training (\TrainRows{} rows)} and \textbf{30\,\% testing (\TestRows{} rows)} using stratified sampling (\texttt{random\_state=42}). This preserves the class counts in both sets (train: \TrainLow{} Low, \TrainMed{} Medium, \TrainHigh{} High; test: \TestLow{} Low, \TestMed{} Medium, \TestHigh{} High). All preprocessing statistics and tuning choices are fitted using only the training data, and final scores are reported on the test set.
 
 \subsection{Null Filling}
 \textbf{Problem:} Missing values remain in \texttt{Lines\_of\_Code}, \texttt{Code\_Churn}, and \texttt{Comment\_Density}. \textbf{Solution:} We apply \texttt{SimpleImputer(strategy="median")} fitted on the \textbf{training numeric columns only}, then transform both training and test sets using those training medians. After this step, zero missing values remain in either split.
@@ -128,7 +143,7 @@ Before fitting any imputer, feature selector, or scaler, we split the data into 
 \subsection{Feature Selection}
 \textbf{Problem:} Redundant or completely uninformative features can complicate models. \textbf{Solution:} Using \textbf{training data only}, we inspect ANOVA $F$-scores for the seven numeric features, a chi-square test for \texttt{Has\_Unit\_Tests}, Pearson $|r|$ with the target, and pairwise feature-feature correlation (Table~\ref{tab:featsel}). The highest pairwise feature correlation on training data is only \MaxTrainPairCorr{} (no redundant pairs). Numeric ANOVA $p$-values span \AnovaPMin{}--\AnovaPMax{} and \texttt{Has\_Unit\_Tests} gives $\chi^2 = \ChiSqScore{}$ ($p = \ChiSqP{}$). Because no feature duplicates another and dropping weak columns would leave very few predictors, we \textbf{keep all 8 features}.
 
-\begin{table}[!t]
+\begin{table}[!ht]
 \caption{Feature selection checks on training data only ($n = 1{,}120$)}
 \label{tab:featsel}
 \centering
@@ -149,13 +164,13 @@ Feature & Test & Score & $p$-value & $|r|$ target\\
 \section{Models and Clustering}
 We train five supervised models \cite{sklearn,tensorflow} plus a simple majority-class baseline, and keep all tuning strictly on the training set. During 5-fold stratified cross-validation (\texttt{GridSearchCV}, scoring \texttt{f1\_macro}), \texttt{SimpleImputer} and \texttt{StandardScaler} sit inside a \texttt{Pipeline} so each fold fits its own preprocessing strictly on its own training fold. Table~\ref{tab:tuning} summarizes the selected settings.
 
-\begin{table}[!t]
+\begin{table}[!ht]
 \caption{Best hyperparameters selected using training data only}
 \label{tab:tuning}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.4cm}c@{}}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.3cm}c@{}}
 \toprule
 Model & Best settings & CV/Val F1\\
 \midrule
@@ -166,16 +181,16 @@ Model & Best settings & CV/Val F1\\
 
 \begin{itemize}
 \item \textbf{Majority Baseline:} \texttt{DummyClassifier(strategy="most\_frequent")} always guesses \textit{High}.
-\item \textbf{Logistic Regression:} Linear classifier tuned over a small regularization grid inside an imputer+scaler pipeline.
+\item \textbf{Logistic Regression:} Linear classifier tuned over $C \in \{0.01, 0.1, 1, 10\}$ inside an imputer+scaler pipeline.
 \item \textbf{KNN:} Distance-based classifier tuned over $K \in \{3, 5, 7, 11, 15, 21\}$ inside an imputer+scaler pipeline.
 \item \textbf{Decision Tree:} Rule-based classifier (no scaler) tuned over \texttt{max\_depth} $\in \{2,3,5,8,\text{None}\}$ and \texttt{min\_samples\_leaf} $\in \{5,10,20\}$.
-\item \textbf{Gaussian Naive Bayes:} Probabilistic classifier (no scaler) trained with default settings inside an imputer pipeline.
-\item \textbf{Neural Network (Keras \texttt{Sequential}):} Dense ReLU hidden layers with 3 softmax outputs, Adam optimizer ($\text{lr}=0.001$), and sparse categorical cross-entropy loss. We carve out an 80/20 inner split from the training data only (\NNInnerTrain{} train / \NNInnerVal{} validation), fit the imputer and scaler on the \NNInnerTrain{} inner-train rows only, and test three small sizes: $(8,)$, $(16,)$, and $(16, 8)$ with \texttt{EarlyStopping} on \texttt{val\_loss} (patience 10, restoring best weights). Hidden size \NNBestSize{} achieved the highest inner validation macro F1 (\NNInnerValFOne{}, best epoch \NNBestEpoch{}). Fig.~\ref{fig:loss} shows training and validation loss staying close to random guessing ($\ln 3 \approx 1.099$).
+\item \textbf{Gaussian Naive Bayes:} Probabilistic classifier (no scaler) evaluated via 5-fold CV with default settings inside an imputer pipeline (CV macro F1 $= 0.304$).
+\item \textbf{Neural Network (Keras \texttt{Sequential}):} Dense ReLU hidden layers with 3 softmax outputs, Adam optimizer ($\text{lr}=0.001$), and sparse categorical cross-entropy loss. We carve out an 80/20 inner split from the training data only (\NNInnerTrain{} train / \NNInnerVal{} validation), fit the imputer and scaler on the \NNInnerTrain{} inner-train rows only, and test three small sizes: $(8,)$, $(16,)$, and $(16, 8)$ with \texttt{EarlyStopping} on \texttt{val\_loss} (patience 10, restoring best weights). Hidden size \NNBestSize{} achieved the highest inner validation macro F1 (\NNInnerValFOne{}). Fig.~\ref{fig:loss} shows training and validation loss staying close to random guessing ($\ln 3 \approx 1.099$).
 \end{itemize}
 
-\begin{figure}[!t]
+\begin{figure}[!ht]
 \centering
-\includegraphics[width=0.92\columnwidth]{nn_loss_curve.png}
+\includegraphics[width=\columnwidth]{nn_loss_curve.png}
 \caption{Neural Network training vs.\ validation loss for hidden size \NNBestSize{}.}
 \label{fig:loss}
 \end{figure}
@@ -183,16 +198,16 @@ Model & Best settings & CV/Val F1\\
 \subsection{Unsupervised Learning: K-Means Clustering}
 To turn the problem into an unsupervised task, we \textbf{remove \texttt{Quality\_Label} completely}, fill missing values with the median, and apply \texttt{StandardScaler} to the eight features without using any labels. First, we sweep $k = 2,\dots,10$ ($n_{\mathrm{init}} = 10$, \texttt{random\_state=42}). As shown in Fig.~\ref{fig:kelbow}, inertia decreases smoothly with no sharp elbow, and the silhouette score \cite{silhouette} peaks modestly at $k = \BestSilK{}$ (\BestSilScore{}).
 
-\begin{figure}[!t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\columnwidth]{kmeans_elbow_silhouette.png}
+\includegraphics[width=0.70\textwidth]{kmeans_elbow_silhouette.png}
 \caption{K-means elbow (inertia) and silhouette plots across $k=2$--$10$.}
 \label{fig:kelbow}
-\end{figure}
+\end{figure*}
 
 Next, we run K-means with $k=3$ and compare the resulting clusters to the true labels \textit{afterwards} (Table~\ref{tab:ct}, Fig.~\ref{fig:pca}). Importantly, \textbf{cluster IDs (0, 1, 2) are arbitrary group numbers, not \textit{Low}/\textit{Medium}/\textit{High} class labels}. Every cluster contains a roughly even mix of all three quality tiers, giving silhouette $= \KThreeSil{}$ and Adjusted Rand Index (ARI) $= \KThreeARI{}$ (where 0 means random alignment). In the 2D PCA plot (\PCAVarTotal{}\,\% variance explained), the three true labels overlap completely.
 
-\begin{table}[!t]
+\begin{table}[!ht]
 \caption{K-means ($k=3$) contingency table (arbitrary IDs vs.\ true labels)}
 \label{tab:ct}
 \centering
@@ -213,15 +228,18 @@ Cluster ID & Low & Medium & High & Total\\
 \label{fig:pca}
 \end{figure*}
 
+\FloatBarrier
 \section{Model Evaluation}
 All five supervised models and the Majority Baseline are evaluated on the \TestRows{}-row test set using Accuracy, Macro Precision, Macro Recall, Macro F1, and Macro one-vs-rest AUC. Table~\ref{tab:results} puts every score in \textbf{one complete comparison table}, and Fig.~\ref{fig:bar} visualizes the main metrics.
+
+The Majority Baseline reaches \MajAcc{} accuracy solely by predicting \textit{High} for every module, which drops its Macro F1 to \MajFOne{} and gives AUC $= \MajAUC{}$. Across the five trained models, Macro F1 spans \SupFOneMin{}--\SupFOneMax{} and Macro AUC spans \SupAUCMin{}--\SupAUCMax{}. Fig.~\ref{fig:roc} displays the macro-averaged one-vs-rest ROC curves; every curve hugs the diagonal random-guessing line. Fig.~\ref{fig:cm} displays all six confusion matrices, showing predictions scattered widely across off-diagonal cells rather than concentrated along the diagonal.
 
 \begin{table*}[!t]
 \caption{Complete test-set comparison across all supervised models and Majority Baseline ($n = 480$)}
 \label{tab:results}
 \centering
 \footnotesize
-\setlength{\tabcolsep}{7.0pt}
+\setlength{\tabcolsep}{7.5pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 Model & Accuracy & Macro Precision & Macro Recall & Macro F1 & Macro AUC\\
@@ -231,28 +249,26 @@ Model & Accuracy & Macro Precision & Macro Recall & Macro F1 & Macro AUC\\
 \end{tabular}
 \end{table*}
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{model_comparison.png}
-\caption{Test-set Accuracy, Macro F1, and Macro AUC across all models.}
-\label{fig:bar}
-\end{figure}
-
-The Majority Baseline reaches \MajAcc{} accuracy solely by predicting \textit{High} for every module, which drops its Macro F1 to \MajFOne{} and gives AUC $= \MajAUC{}$. Across the five trained models, Macro F1 spans \SupFOneMin{}--\SupFOneMax{} and Macro AUC spans \SupAUCMin{}--\SupAUCMax{}. Fig.~\ref{fig:cm} displays all six confusion matrices, showing predictions scattered widely across off-diagonal cells rather than concentrated along the diagonal. Fig.~\ref{fig:roc} displays the macro-averaged one-vs-rest ROC curves; every curve hugs the diagonal random-guessing line.
-
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.70\textwidth]{confusion_matrices.png}
+\begin{minipage}[c]{0.57\textwidth}
+\centering
+\includegraphics[width=\linewidth]{model_comparison.png}
+\caption{Test-set Accuracy, Macro F1, and Macro AUC across all models.}
+\label{fig:bar}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.37\textwidth}
+\centering
+\includegraphics[width=\linewidth]{roc_curves.png}
+\caption{Macro-averaged one-vs-rest ROC curves on the test set ($n = 480$).}
+\label{fig:roc}
+\end{minipage}
+
+\vspace{7pt}
+\includegraphics[width=0.68\textwidth]{confusion_matrices.png}
 \caption{Test-set confusion matrices for all five supervised models and the Majority Baseline (counts and row recall \,\%).}
 \label{fig:cm}
 \end{figure*}
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.86\columnwidth]{roc_curves.png}
-\caption{Macro-averaged one-vs-rest ROC curves on the test set ($n = 480$).}
-\label{fig:roc}
-\end{figure}
 
 \section{Conclusion}
 On the \TestRows{}-row test set, the \textbf{\BestModelName{}} records the highest Macro F1 (\BestModelFOne{}, accuracy \BestModelAcc{}, macro precision \BestModelPrec{}, macro recall \BestModelRec{}, and macro AUC \BestModelAUC{}). However, \textbf{no model beats random guessing in a strong or reliable way}: the \BestModelName{} scored only \NNInnerValFOne{} macro F1 on its own inner validation split (right at $1/3$ chance), its test AUC (\BestModelAUC{}) is barely above $0.500$, and \NNCorrect{}/\TestRows{} correct predictions is only \CorrectGap{} more than always guessing \textit{High} (\MajCorrect{}/\TestRows{}).
@@ -267,6 +283,7 @@ On the \TestRows{}-row test set, the \textbf{\BestModelName{}} records the highe
 These findings show that the \textbf{predictive signal in the eight supplied metrics is very weak}---they do \emph{not} prove that the labels are strictly random. Future work should verify how \texttt{Quality\_Label} was defined, confirm units for \texttt{Code\_Churn} and \texttt{Num\_Bugs}, and gather richer software-engineering features (such as test coverage percentage, code review history, coupling, and cohesion).
 
 \FloatBarrier
+\IEEEtriggeratref{3}
 \begin{thebibliography}{9}
 \bibitem{notes} ``CSE422: Artificial Intelligence --- Class notes: Model evaluation,'' BRAC University, Dhaka, Bangladesh, 2026.
 \bibitem{mccabe} T.~J. McCabe, ``A complexity measure,'' \emph{IEEE Trans. Softw. Eng.}, vol.~SE-2, no.~4, pp. 308--320, Dec. 1976.

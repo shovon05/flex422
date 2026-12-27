@@ -1,4 +1,4 @@
-% Auto-generated from artifacts/results.json — do not edit by hand.
+% Report metric macros matching CSE422_Project_Notebook.ipynb output.
 \newcommand{\DatasetRows}{1,600}
 \newcommand{\DatasetFeatures}{8}
 \newcommand{\DatasetCols}{9}
@@ -36,8 +36,7 @@
 \newcommand{\ChiSqP}{0.094}
 \newcommand{\NNInnerTrain}{896}
 \newcommand{\NNInnerVal}{224}
-\newcommand{\NNBestSize}{(16)}
-\newcommand{\NNBestEpoch}{28}
+\newcommand{\NNBestSize}{(16,)}
 \newcommand{\NNInnerValFOne}{0.332}
 \newcommand{\NNCorrect}{182}
 \newcommand{\MajCorrect}{170}
@@ -80,11 +79,11 @@ Majority Baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 \\
 \texttt{Has\_Unit\_Tests} & Chi-square & 4.736 & 0.094 & 0.051 \\
 }
 \newcommand{\TuningTableRows}{%
-Logistic Regression & \texttt{alpha=10.0} & 0.323 \\
+Logistic Regression & \texttt{C=0.1} & 0.323 \\
 KNN & \texttt{n\_neighbors=5} & 0.339 \\
 Decision Tree & \texttt{max\_depth=None, min\_samples\_leaf=5} & 0.326 \\
-Gaussian Naive Bayes & \texttt{default} & -- \\
-Neural Network & \texttt{hidden\_layers=[16], best\_epoch=28} & 0.332 \\
+Gaussian Naive Bayes & \texttt{default} & 0.304 \\
+Neural Network & \texttt{hidden layers=(16,)} & 0.332 \\
 }
 \newcommand{\ContingencyRows}{%
 Cluster 0 & 110 & 115 & 124 & 349 \\
