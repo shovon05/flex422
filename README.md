@@ -1,7 +1,7 @@
 # Software Code Quality Prediction Using Supervised Classifiers and K-Means Clustering
 
 **Course:** CSE422 — Artificial Intelligence, BRAC University, Fall 2026  
-**Author:** Imtiaz Ahmed Shovon (ID: 24101341)  
+**Author:** shovon05  
 **Section:** 07 · **Lab Group:** 02
 
 ## Project Aim
@@ -20,7 +20,7 @@ Reviewing every software module manually is slow in large codebases. This projec
   - `0` exact duplicate rows
 
 ## Step-by-Step Workflow
-1. **Load and inspect:** Download the CSV directly from GitHub (with a Colab upload fallback) and display column types, missing counts, unique values, and split numeric summary tables (`count/mean/std/min` and `25%/50%/75%/max`).
+1. **Load and inspect:** Download the CSV directly from GitHub (with a Colab upload fallback) and display a data preview (first five rows), column types, missing counts, unique values, split numeric summary tables (`count/mean/std/min` and `25%/50%/75%/max`), and a skewness table.
 2. **Exploratory data analysis (EDA):** Plot class balance and missing values, numeric histograms in compact `1×2` pairs (plus one single-panel plot for the seventh numeric feature), boxplots and unit-test shares across classes, and a Pearson correlation heatmap.
 3. **Null and duplicate check:** Work on a copy of the data, verify `0` exact duplicates, and treat the `31` negative `Code_Churn` entries as missing (`NaN`) under the assumption that code churn should be non-negative.
 4. **Encoding:** Map `Has_Unit_Tests` (`No → 0`, `Yes → 1`) and `Quality_Label` (`Low → 0`, `Medium → 1`, `High → 2`).
@@ -78,7 +78,6 @@ Overall, the eight supplied metrics carry **very weak predictive signal** for `Q
 - **Weak feature signal and missing domain context:** Exact units for `Code_Churn` and `Code_Owner_Experience`, the timing of `Num_Bugs`, and the labeling rubric for `Quality_Label` are not documented with the CSV.
 - **Negative `Code_Churn` assumption:** Treating negative churn values as missing is an assumption; a different sign convention (such as net change) could be interpreted differently.
 - **Finite sample size:** With `480` test rows, small gaps of a few percentage points can easily arise from sampling variation.
-- **No neural network file persistence / multi-seed averaging:** The notebook trains one fixed-seed run per candidate size for clarity and reproducibility in a course setting.
 - **K-means geometry:** K-means looks for compact spherical clusters, so low silhouette scores rule out crisp spherical separation rather than every possible nonlinear pattern.
 - **Report PNG figures:** The figures inside `report/latex/figures/` are saved static assets for LaTeX compilation; the notebook itself saves no files and displays fresh plots inline when executed.
 

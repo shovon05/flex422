@@ -38,7 +38,7 @@ Department of Computer Science and Engineering, BRAC University, Fall 2026}
 \maketitle
 
 \begin{abstract}
-\textit{Reviewing every software module by hand takes too much time when a codebase grows large. In this project, we test whether eight basic code metrics can predict a module's quality tier (\texttt{Quality\_Label}: Low, Medium, or High) across \DatasetRows{} modules. We train five supervised models---Logistic Regression, K-Nearest Neighbors (KNN), Decision Tree, Gaussian Naive Bayes, and a TensorFlow/Keras Sequential Neural Network---and compare them with a Majority Baseline. We also remove the target label and run K-means clustering to see if the metrics form groups that match the quality tiers. Before training, we check duplicates, treat \NegChurnCount{} negative \texttt{Code\_Churn} entries as missing (as an assumption), split the data 70/30 with stratification (\texttt{random\_state=42}), fill missing values with training medians, encode text columns, keep all eight features after checking them on the training set, and standardize features on the training set where needed. On the \TestRows{}-row test set, \BestModelName{} achieves the highest macro F1 (\BestModelFOne{}, accuracy \BestModelAcc{}, macro AUC \BestModelAUC{}), compared with \MajFOne{} macro F1 and \MajAcc{} accuracy for the Majority Baseline. Even so, no model clearly beats random guessing. \BestModelName{} scored only \NNInnerValFOne{} macro F1 on its own inner validation split, all macro AUCs fall between \SupAUCMin{} and \SupAUCMax{}, feature-target correlations are very small (max $|r| = \MaxTargetCorr{}$), and K-means at $k=3$ does not match the labels (ARI $= \KThreeARI{}$). These results show that the eight given metrics carry very weak signal for predicting \texttt{Quality\_Label}, though they do not prove the labels are random.}
+\textit{Reviewing every software module by hand takes too much time when a codebase grows large. In this project, we test whether eight basic code metrics can predict a module's quality tier (\texttt{Quality\_Label}: Low, Medium, or High) across \DatasetRows{} modules. We train five supervised models---Logistic Regression, K-Nearest Neighbors (KNN), Decision Tree, Gaussian Naive Bayes, and a TensorFlow/Keras Sequential Neural Network---and compare them with a Majority Baseline. We also remove the target label and run K-means clustering to see if the metrics form groups that match the quality tiers. Before training, we check duplicates, treat \NegChurnCount{} negative \texttt{Code\_Churn} entries as missing (as an assumption), encode text columns, split the data 70/30 with stratification (\texttt{random\_state=42}), fill missing values with training medians, keep all eight features after checking them on the training set, and standardize features on the training set where needed. On the \TestRows{}-row test set, \BestModelName{} achieves the highest macro F1 (\BestModelFOne{}, accuracy \BestModelAcc{}, macro AUC \BestModelAUC{}), compared with \MajFOne{} macro F1 and \MajAcc{} accuracy for the Majority Baseline. Even so, no model clearly beats random guessing. \BestModelName{} scored only \NNInnerValFOne{} macro F1 on its own inner validation split, all macro AUCs fall between \SupAUCMin{} and \SupAUCMax{}, feature-target correlations are very small (max $|r| = \MaxTargetCorr{}$), and K-means at $k=3$ does not match the labels (ARI $= \KThreeARI{}$). These results show that the eight given metrics carry very weak signal for predicting \texttt{Quality\_Label}, though they do not prove the labels are random.}
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -232,22 +232,22 @@ Cluster ID & Low & Medium & High & Total\\
 \section{Model Evaluation}
 We test all five supervised models and the Majority Baseline on the \TestRows{}-row test set using Accuracy, Macro Precision, Macro Recall, Macro F1, and Macro one-vs-rest AUC. Table~\ref{tab:results} lists every score together, and Fig.~\ref{fig:bar} shows the three main scores side by side.
 
-The Majority Baseline gets \MajAcc{} accuracy only because it predicts \textit{High} for every row. That gives it a very low Macro F1 of \MajFOne{} and an AUC of \MajAUC{}. For the five trained models, Macro F1 stays between \SupFOneMin{} and \SupFOneMax{}, and Macro AUC stays between \SupAUCMin{} and \SupAUCMax{}. Fig.~\ref{fig:roc} plots the macro-averaged one-vs-rest ROC curves; every curve stays close to the random diagonal. Fig.~\ref{fig:cm} shows all six confusion matrices, where predictions scatter widely across off-diagonal cells instead of lining up along the diagonal.
-
-\begin{table*}[!t]
-\caption{Complete test-set comparison across all supervised models and Majority Baseline ($n = 480$)}
+\begin{table}[!ht]
+\caption{Complete test-set comparison across all supervised models and Majority Baseline ($n = 480$; Precision, Recall, and F1 are macro averages)}
 \label{tab:results}
 \centering
-\footnotesize
-\setlength{\tabcolsep}{7.5pt}
+\resizebox{\columnwidth}{!}{%
+\setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Model & Accuracy & Macro Precision & Macro Recall & Macro F1 & Macro AUC\\
+Model & Accuracy & Precision & Recall & F1 & AUC\\
 \midrule
 \ComparisonTableRows
 \bottomrule
-\end{tabular}
-\end{table*}
+\end{tabular}}
+\end{table}
+
+The Majority Baseline gets \MajAcc{} accuracy only because it predicts \textit{High} for every row. That gives it a very low Macro F1 of \MajFOne{} and an AUC of \MajAUC{}. For the five trained models, Macro F1 stays between \SupFOneMin{} and \SupFOneMax{}, and Macro AUC stays between \SupAUCMin{} and \SupAUCMax{}. Fig.~\ref{fig:roc} plots the macro-averaged one-vs-rest ROC curves; every curve stays close to the random diagonal. Fig.~\ref{fig:cm} shows all six confusion matrices, where predictions scatter widely across off-diagonal cells instead of lining up along the diagonal.
 
 \begin{figure*}[!t]
 \centering
@@ -283,7 +283,7 @@ On the \TestRows{}-row test set, the \textbf{\BestModelName{}} ranks first by Ma
 In short, the eight supplied metrics carry \textbf{very weak signal} for predicting \texttt{Quality\_Label}. This does \emph{not} prove that the labels are random. Future work would benefit from clear documentation of how labels and units were recorded, along with richer software metrics such as test coverage percentage, code review history, coupling, and cohesion.
 
 \FloatBarrier
-\IEEEtriggeratref{2}
+\IEEEtriggeratref{4}
 \begin{thebibliography}{9}
 \bibitem{notes} ``CSE422: Artificial Intelligence --- Class notes: Model evaluation,'' BRAC University, Dhaka, Bangladesh, 2026.
 \bibitem{mccabe} T.~J. McCabe, ``A complexity measure,'' \emph{IEEE Trans. Softw. Eng.}, vol.~SE-2, no.~4, pp. 308--320, Dec. 1976.
