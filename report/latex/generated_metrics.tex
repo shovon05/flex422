@@ -1,4 +1,4 @@
-% Report metric macros matching CSE422_Project_Notebook.ipynb output.
+% Report metric macros matching executed CSE422_Project_Notebook.ipynb outputs.
 \newcommand{\DatasetRows}{1,600}
 \newcommand{\DatasetFeatures}{8}
 \newcommand{\DatasetCols}{9}
@@ -28,45 +28,68 @@
 \newcommand{\TestHigh}{170}
 \newcommand{\MaxFeatCorr}{0.077}
 \newcommand{\MaxTargetCorr}{0.035}
+\newcommand{\MaxSpearmanRho}{0.035}
+\newcommand{\MaxKendallTau}{0.033}
 \newcommand{\StrongestTargetFeat}{\texttt{Has\_Unit\_Tests}}
 \newcommand{\MaxTrainPairCorr}{0.071}
 \newcommand{\AnovaPMin}{0.32}
 \newcommand{\AnovaPMax}{0.90}
 \newcommand{\ChiSqScore}{4.74}
 \newcommand{\ChiSqP}{0.094}
+\newcommand{\GNBCVFOne}{0.304}
 \newcommand{\NNInnerTrain}{896}
 \newcommand{\NNInnerVal}{224}
-\newcommand{\NNBestSize}{(16,)}
-\newcommand{\NNInnerValFOne}{0.332}
-\newcommand{\NNCorrect}{182}
+\newcommand{\NNBestSize}{(8,)}
+\newcommand{\NNBestEpoch}{40}
+\newcommand{\NNBestLoss}{1.100}
+\newcommand{\NNInnerValFOne}{0.361}
+\newcommand{\BestCorrect}{172}
 \newcommand{\MajCorrect}{170}
-\newcommand{\CorrectGap}{12}
-\newcommand{\BestModelName}{Neural Network}
-\newcommand{\BestModelAcc}{0.379}
-\newcommand{\BestModelPrec}{0.378}
-\newcommand{\BestModelRec}{0.376}
-\newcommand{\BestModelFOne}{0.375}
-\newcommand{\BestModelAUC}{0.521}
+\newcommand{\CorrectGap}{2}
+\newcommand{\BestModelName}{Gaussian Naive Bayes}
+\newcommand{\BestModelAcc}{0.358}
+\newcommand{\BestModelPrec}{0.352}
+\newcommand{\BestModelRec}{0.352}
+\newcommand{\BestModelFOne}{0.343}
+\newcommand{\BestModelAUC}{0.520}
 \newcommand{\MajAcc}{0.354}
 \newcommand{\MajFOne}{0.174}
 \newcommand{\MajAUC}{0.500}
-\newcommand{\SupFOneMin}{0.315}
-\newcommand{\SupFOneMax}{0.375}
-\newcommand{\SupAUCMin}{0.483}
-\newcommand{\SupAUCMax}{0.521}
+\newcommand{\SupFOneMin}{0.289}
+\newcommand{\SupFOneMax}{0.343}
+\newcommand{\SupAUCMin}{0.477}
+\newcommand{\SupAUCMax}{0.520}
 \newcommand{\BestSilK}{2}
 \newcommand{\BestSilScore}{0.131}
 \newcommand{\KThreeSil}{0.109}
 \newcommand{\KThreeARI}{-0.0005}
 \newcommand{\PCAVarTotal}{27.4}
+\newcommand{\PermLRObs}{0.322}
+\newcommand{\PermLRNull}{0.321}
+\newcommand{\PermLRSD}{0.020}
+\newcommand{\PermLRP}{0.505}
+\newcommand{\PermDTObs}{0.297}
+\newcommand{\PermDTNull}{0.306}
+\newcommand{\PermDTSD}{0.020}
+\newcommand{\PermDTP}{0.703}
 
 \newcommand{\ComparisonTableRows}{%
-Logistic Regression & 0.352 & 0.347 & 0.345 & 0.334 & 0.512 \\
-KNN & 0.335 & 0.334 & 0.339 & 0.330 & 0.490 \\
-Decision Tree & 0.317 & 0.315 & 0.316 & 0.315 & 0.483 \\
-Gaussian Naive Bayes & 0.358 & 0.352 & 0.352 & 0.343 & 0.520 \\
-\textbf{Neural Network} & 0.379 & 0.378 & 0.376 & 0.375 & 0.521 \\
+Logistic Regression & 0.354 & 0.348 & 0.346 & 0.333 & 0.512 \\
+KNN & 0.321 & 0.321 & 0.320 & 0.320 & 0.477 \\
+Decision Tree & 0.319 & 0.317 & 0.318 & 0.317 & 0.489 \\
+\textbf{Gaussian Naive Bayes} & 0.358 & 0.352 & 0.352 & 0.343 & 0.520 \\
+Neural Network & 0.308 & 0.291 & 0.302 & 0.289 & 0.481 \\
 Majority Baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 \\
+}
+\newcommand{\RankCorrRows}{%
+\texttt{Lines\_of\_Code} & 0.013 & 0.014 & 0.010 \\
+\texttt{Cyclomatic\_Complexity} & $-0.008$ & $-0.009$ & $-0.007$ \\
+\texttt{Num\_Functions} & $-0.001$ & $-0.001$ & $-0.001$ \\
+\texttt{Code\_Churn} & $-0.003$ & $-0.005$ & $-0.004$ \\
+\texttt{Comment\_Density} & $-0.029$ & $-0.030$ & $-0.023$ \\
+\texttt{Num\_Bugs} & 0.005 & 0.000 & 0.000 \\
+\texttt{Has\_Unit\_Tests} & 0.035 & 0.035 & 0.033 \\
+\texttt{Code\_Owner\_Experience} & $-0.033$ & $-0.033$ & $-0.027$ \\
 }
 \newcommand{\FeatureSelectionRows}{%
 \texttt{Lines\_of\_Code} & ANOVA F & 0.832 & 0.436 & 0.020 \\
@@ -79,11 +102,19 @@ Majority Baseline & 0.354 & 0.118 & 0.333 & 0.174 & 0.500 \\
 \texttt{Has\_Unit\_Tests} & Chi-square & 4.736 & 0.094 & 0.051 \\
 }
 \newcommand{\TuningTableRows}{%
-Logistic Regression & \texttt{C=0.1} & 0.323 \\
-KNN & \texttt{n\_neighbors=5} & 0.339 \\
-Decision Tree & \texttt{max\_depth=None, min\_samples\_leaf=5} & 0.326 \\
-Gaussian Naive Bayes & \texttt{default} & 0.304 \\
-Neural Network & \texttt{hidden layers=(16,)} & 0.332 \\
+Logistic Regression & \texttt{alpha=10.0} ($C=0.1$) & 0.324 \\
+KNN & \texttt{n\_neighbors=21} & 0.321 \\
+Decision Tree & \texttt{max\_depth=None, min\_samples\_leaf=5} & 0.327 \\
+Gaussian Naive Bayes & \texttt{default} & \GNBCVFOne{} \\
+Neural Network & \texttt{hidden layers=(8,), epochs=40} & 0.361 \\
+}
+\newcommand{\OverfitTableRows}{%
+Logistic Regression & 0.362 & 0.354 & 0.336 & 0.333 & 0.003 \\
+KNN & 0.414 & 0.321 & 0.413 & 0.320 & 0.093 \\
+Decision Tree & 0.709 & 0.319 & 0.707 & 0.317 & 0.391 \\
+Gaussian Naive Bayes & 0.374 & 0.358 & 0.356 & 0.343 & 0.014 \\
+Neural Network & 0.397 & 0.308 & 0.380 & 0.289 & 0.092 \\
+Majority Baseline & 0.354 & 0.354 & 0.174 & 0.174 & 0.000 \\
 }
 \newcommand{\ContingencyRows}{%
 Cluster 0 & 110 & 115 & 124 & 349 \\
